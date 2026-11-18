@@ -1,5 +1,7 @@
 # InfoTools – CRM web des commerciaux (Mission 2 SLAM)
 
+> 📘 **Documentation :** [technique](docs/DOC-TECHNIQUE.md) (installation, architecture, API, déploiement, dépannage) · [utilisateur](docs/DOC-UTILISATEUR.md) (chaque écran en capture).
+>
 > **Tu découvres Laravel ?** Commence par le [guide de révision](docs/GUIDE-LARAVEL.md) : il explique le trajet d'une requête dans le code, où se trouve chaque exigence du cahier des charges, et propose un exercice. Tout le code est commenté en français.
 
 Application Laravel du projet InfoTools (BTS SIO, AP 2e année) :
