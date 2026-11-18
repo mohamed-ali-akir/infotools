@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAppointmentRequest;
 use App\Http\Requests\UpdateAppointmentRequest;
+use App\Http\Resources\AppointmentResource;
 use App\Models\Appointment;
 use App\Models\Client;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
@@ -19,25 +21,25 @@ use Illuminate\Support\Facades\Gate;
  */
 class AppointmentController extends Controller
 {
-    /** GET /api/appointments → RDV à venir (tous pour le responsable, les siens pour un commercial) */
-    public function index(Request $request): JsonResponse
+    /** GET /api/v1/appointments → RDV à venir (tous pour le responsable, les siens pour un commercial) */
+    public function index(Request $request): AnonymousResourceCollection
     {
-        return response()->json(
+        return AppointmentResource::collection(
             Appointment::visibleTo($request->user())->upcoming()->with('client:id,name,company')->get()
         );
     }
 
-    /** GET /api/appointments/{appointment} */
-    public function show(Appointment $appointment): JsonResponse
+    /** GET /api/v1/appointments/{appointment} */
+    public function show(Appointment $appointment): AppointmentResource
     {
         Gate::authorize('view', $appointment);
 
         // load() ajoute le client lié dans la réponse JSON
-        return response()->json($appointment->load('client:id,name,company'));
+        return new AppointmentResource($appointment->load('client:id,name,company'));
     }
 
     /**
-     * POST /api/appointments → crée un RDV (201).
+     * POST /api/v1/appointments → crée un RDV (201).
      * Le RDV est attribué au commercial qui suit le client : ainsi, quand le responsable
      * crée un RDV, il apparaît bien dans l'agenda du bon commercial.
      */
@@ -45,18 +47,18 @@ class AppointmentController extends Controller
     {
         $appointment = Client::findOrFail($request->validated('client_id'))->scheduleAppointment($request->validated());
 
-        return response()->json($appointment, 201);
+        return (new AppointmentResource($appointment))->response()->setStatusCode(201);
     }
 
-    /** PUT /api/appointments/{appointment} → droits vérifiés dans UpdateAppointmentRequest */
-    public function update(UpdateAppointmentRequest $request, Appointment $appointment): JsonResponse
+    /** PUT /api/v1/appointments/{appointment} → droits vérifiés dans UpdateAppointmentRequest */
+    public function update(UpdateAppointmentRequest $request, Appointment $appointment): AppointmentResource
     {
         $appointment->update($request->validated());
 
-        return response()->json($appointment);
+        return new AppointmentResource($appointment);
     }
 
-    /** DELETE /api/appointments/{appointment} → 204 */
+    /** DELETE /api/v1/appointments/{appointment} → 204 */
     public function destroy(Appointment $appointment): Response
     {
         Gate::authorize('delete', $appointment);

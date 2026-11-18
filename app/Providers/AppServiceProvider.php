@@ -7,6 +7,7 @@ use App\Services\Ldap\LdapAuthenticator;
 use App\Services\Ldap\LdapAuthenticatorInterface;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -31,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
     /** boot() : configuration exécutée une fois tout chargé. */
     public function boot(): void
     {
+        // Les ressources API renvoient l'objet directement ({"id": 1, ...}) et non
+        // {"data": {...}}. Les listes paginées gardent la clé « data » + « links » / « meta ».
+        JsonResource::withoutWrapping();
+
         // LIMITATION DE DÉBIT (throttling) contre les attaques par force brute.
         // Les noms 'login' et 'api' sont utilisés dans les routes : ->middleware('throttle:login').
         // Au-delà de la limite, Laravel répond automatiquement 429 Too Many Requests.

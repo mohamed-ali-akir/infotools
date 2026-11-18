@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
+use App\Http\Resources\UserResource;
 use App\Services\AuditLogger;
 use App\Services\CommercialAuthService;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +18,7 @@ use Illuminate\Http\Request;
 class AuthController extends Controller
 {
     /**
-     * POST /api/login {username, password} → {token, user}
+     * POST /api/v1/login {username, password} → {token, user}
      * Les paramètres typés (LoginRequest, CommercialAuthService) sont fournis par Laravel :
      * la requête est déjà validée quand on arrive ici.
      */
@@ -35,17 +36,17 @@ class AuthController extends Controller
             // createToken crée un jeton en base (table personal_access_tokens) ;
             // plainTextToken est la valeur à renvoyer au client (affichée une seule fois)
             'token' => $user->createToken('api')->plainTextToken,
-            'user' => $user,
+            'user' => new UserResource($user),
         ]);
     }
 
-    /** GET /api/me → l'utilisateur à qui appartient le jeton */
-    public function me(Request $request): JsonResponse
+    /** GET /api/v1/me → l'utilisateur à qui appartient le jeton */
+    public function me(Request $request): UserResource
     {
-        return response()->json($request->user());
+        return new UserResource($request->user());
     }
 
-    /** POST /api/logout → supprime les jetons : ils ne fonctionnent plus */
+    /** POST /api/v1/logout → supprime les jetons : ils ne fonctionnent plus */
     public function logout(Request $request, AuditLogger $audit): JsonResponse
     {
         $audit->log('LOGOUT', userId: $request->user()->id);
