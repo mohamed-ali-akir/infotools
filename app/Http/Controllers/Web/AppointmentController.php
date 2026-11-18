@@ -32,8 +32,7 @@ class AppointmentController extends Controller
     /** POST /rendez-vous → le RDV est attribué au commercial qui suit le client */
     public function store(StoreAppointmentRequest $request): RedirectResponse
     {
-        $client = Client::findOrFail($request->validated('client_id'));
-        $client->appointments()->create($request->validated() + ['user_id' => $client->user_id]);
+        Client::findOrFail($request->validated('client_id'))->scheduleAppointment($request->validated());
 
         return redirect()->route('dashboard')->with('status', 'Rendez-vous créé.');
     }

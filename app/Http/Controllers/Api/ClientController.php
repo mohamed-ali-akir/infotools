@@ -9,7 +9,6 @@ use App\Models\Client;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -32,9 +31,8 @@ class ClientController extends Controller
     /** POST /api/clients → crée un client (201 Created) */
     public function store(StoreClientRequest $request): JsonResponse
     {
-        // Par défaut le client est rattaché à son créateur. Le responsable peut choisir
-        // le commercial (user_id). « + » fusionne les tableaux, celui de gauche est prioritaire.
-        $client = Client::create(['user_id' => $request->validated('user_id') ?? $request->user()->id] + $request->validated());
+        // rattaché à son créateur, ou au commercial choisi par le responsable (voir Client::createFor)
+        $client = Client::createFor($request->user(), $request->validated());
 
         return response()->json($client, 201);
     }
@@ -63,8 +61,7 @@ class ClientController extends Controller
     public function destroy(Client $client): Response
     {
         Gate::authorize('delete', $client);
-        // TRANSACTION : tout est supprimé, ou rien si une erreur survient au milieu
-        DB::transaction(fn () => $client->delete());
+        $client->deleteWithHistory(); // transaction : tout est supprimé, ou rien
 
         return response()->noContent(); // 204 No Content : succès, rien à renvoyer
     }
