@@ -9,7 +9,7 @@ use App\Models\Client;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -39,7 +39,7 @@ class ClientController extends Controller
     /** POST /clients → enregistre puis revient à la liste avec un message */
     public function store(StoreClientRequest $request): RedirectResponse
     {
-        Client::create(['user_id' => $request->validated('user_id') ?? $request->user()->id] + $request->validated());
+        Client::createFor($request->user(), $request->validated());
 
         // with('status', ...) = message « flash » affiché une seule fois sur la page suivante
         return redirect()->route('clients.index')->with('status', 'Client créé.');
@@ -65,13 +65,13 @@ class ClientController extends Controller
     public function destroy(Client $client): RedirectResponse
     {
         Gate::authorize('delete', $client);
-        DB::transaction(fn () => $client->delete());
+        $client->deleteWithHistory();
 
         return redirect()->route('clients.index')->with('status', 'Client supprimé (avec ses RDV et achats).');
     }
 
     /** Liste des commerciaux pour le responsable (choix du commercial dans le formulaire), vide sinon. */
-    private function commercials(Request $request)
+    private function commercials(Request $request): Collection
     {
         return $request->user()->isManager()
             ? User::where('role', User::ROLE_COMMERCIAL)->orderBy('name')->get(['id', 'name'])

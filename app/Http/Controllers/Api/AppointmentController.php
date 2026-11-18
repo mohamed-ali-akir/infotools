@@ -43,9 +43,7 @@ class AppointmentController extends Controller
      */
     public function store(StoreAppointmentRequest $request): JsonResponse
     {
-        $client = Client::findOrFail($request->validated('client_id'));
-        // créer via la relation remplit client_id automatiquement
-        $appointment = $client->appointments()->create($request->validated() + ['user_id' => $client->user_id]);
+        $appointment = Client::findOrFail($request->validated('client_id'))->scheduleAppointment($request->validated());
 
         return response()->json($appointment, 201);
     }

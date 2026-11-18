@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Table « clients » : clients ET prospects (futurs clients) d'un commercial.
@@ -54,6 +55,36 @@ class Client extends Model
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         return $user->isManager() ? $query : $query->where('user_id', $user->id);
+    }
+
+    /**
+     * Crée un client. Il est rattaché au commercial choisi par le responsable (user_id),
+     * sinon à son créateur. Utilisé par le portail ET par l'API : une seule règle.
+     *
+     * @param  array<string, mixed>  $data  données validées par StoreClientRequest
+     */
+    public static function createFor(User $creator, array $data): self
+    {
+        // + fusionne les tableaux, celui de gauche est prioritaire
+        return static::create(['user_id' => $data['user_id'] ?? $creator->id] + $data);
+    }
+
+    /**
+     * Prend un RDV avec ce client. Il est attribué au commercial qui suit le client :
+     * quand le responsable crée un RDV, il apparaît dans l'agenda du bon commercial.
+     *
+     * @param  array<string, mixed>  $data  données validées par StoreAppointmentRequest
+     */
+    public function scheduleAppointment(array $data): Appointment
+    {
+        // créer via la relation remplit client_id automatiquement
+        return $this->appointments()->create(['user_id' => $this->user_id] + $data);
+    }
+
+    /** Supprime le client avec ses RDV et achats, en TRANSACTION : tout ou rien. */
+    public function deleteWithHistory(): void
+    {
+        DB::transaction(fn () => $this->delete());
     }
 
     // belongsTo = « ce client APPARTIENT À un utilisateur » (via la colonne user_id)
