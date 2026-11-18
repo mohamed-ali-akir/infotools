@@ -1,0 +1,48 @@
+
+   PASS  Tests\Feature\Api\AuditLogTest
+  ✓ successful and failed logins are logged without password             0.17s  
+  ✓ insert is logged with new values                                     0.02s  
+  ✓ update is logged with before and after                               0.01s  
+  ✓ update without real change is not logged                             0.01s  
+  ✓ client delete logs the cascade                                       0.02s  
+  ✓ forbidden actions are not logged                                     0.02s  
+  ✓ hidden fields are never logged                                       0.01s  
+  ✓ audit log is read only                                               0.01s  
+  ✓ audit log cannot be deleted                                          0.01s  
+
+   PASS  Tests\Feature\Api\IdorTest
+  ✓ cannot read another commercials client                               0.02s  
+  ✓ cannot update another commercials client                             0.02s  
+  ✓ cannot read purchases of another commercials client                  0.02s  
+  ✓ cannot read or update another commercials appointment                0.02s  
+  ✓ cannot delete another commercials client or appointment              0.02s  
+  ✓ commercial cannot assign a client to someone else                    0.02s  
+  ✓ cannot create appointment for another commercials client             0.02s  
+  ✓ client list only contains own clients                                0.02s  
+  ✓ appointment list only contains own upcoming appointments             0.02s  
+  ✓ owner has access to own data                                         0.02s  
+
+   PASS  Tests\Feature\Api\ManagerAccessTest
+  ✓ manager login gets manager role from directory                       0.02s  
+  ✓ manager sees every client and appointment                            0.02s  
+  ✓ manager can read update and delete any data                          0.04s  
+  ✓ manager assigns a new client to a commercial                         0.02s  
+  ✓ appointment created by manager belongs to the clients commercial     0.02s  
+
+   PASS  Tests\Feature\Api\ThrottlingTest
+  ✓ login is throttled after 5 attempts                                  0.02s  
+  ✓ authenticated api is throttled after 60 requests per minute          0.07s  
+
+   PASS  Tests\Feature\Api\ValidationTest
+  ✓ login requires fields                                                0.01s  
+  ✓ login rejects sql injection in username                              0.01s  
+  ✓ login rejects ldap injection in username                             0.01s  
+  ✓ client update rejects xss payload                                    0.02s  
+  ✓ client update rejects invalid email and phone                        0.02s  
+  ✓ client update accepts valid data                                     0.02s  
+  ✓ appointment validation rules                                         0.01s  
+  ✓ appointment can be created with valid data                           0.01s  
+
+  Tests:    34 passed (178 assertions)
+  Duration: 0.88s
+

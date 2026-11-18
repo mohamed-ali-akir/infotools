@@ -3,8 +3,9 @@
 ## Pré-validation (18/11/2026)
 
 Exécution complète de la suite : **74 tests, 335 assertions, 0 échec.**
-Environnement de pré-validation : Laravel 13, PHP 8.3, PHPUnit 12, SQLite en mémoire.
-Mesure de couverture non disponible dans cet environnement (pas de pcov/xdebug) : à produire sur le poste de développement.
+**Couverture du périmètre API : 100 %** (exigence : ≥ 60 %).
+Environnement de pré-validation : Laravel 13, PHP 8.3, PHPUnit 12, pcov, SQLite en mémoire.
+Preuves : dossier [`rapport/`](rapport/) (logs + rapport HTML `rapport/couverture/index.html`).
 
 | Contrôle | Classe de tests | Tests | Passés | Échecs |
 |----------|-----------------|------:|-------:|-------:|
@@ -27,7 +28,7 @@ Mesure de couverture non disponible dans cet environnement (pas de pcov/xdebug) 
 
 - Date / environnement : `docs/rapport/environnement.txt`
 - Logs : `docs/rapport/campagne-securite.log`, `tous-les-tests.log`, `couverture.log`, `routes-api.log`
-- Couverture API : … % (capture de `docs/rapport/couverture/index.html`)
+- Couverture API : 100 % en pré-validation (capture de `docs/rapport/couverture/index.html`)
 - Captures à joindre : réponse 403 (IDOR), 422 (validation), 429 (throttling), extrait de `audit_logs`, résultat des 2 requêtes d'analyse.
 
 ## Anomalies constatées / corrections

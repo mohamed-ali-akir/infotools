@@ -72,6 +72,8 @@ class AuditLogTest extends TestCase
     public function test_update_without_real_change_is_not_logged(): void
     {
         $this->putJson("/api/clients/{$this->client->id}", ['name' => 'Ancien nom'])->assertOk();
+        $this->travel(1)->minutes();
+        $this->client->touch(); // seul updated_at change
 
         $this->assertDatabaseMissing('audit_logs', ['action' => 'UPDATE']);
     }
