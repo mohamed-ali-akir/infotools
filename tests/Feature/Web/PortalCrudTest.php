@@ -78,7 +78,7 @@ class PortalCrudTest extends TestCase
         $foreignClient = Client::factory()->create();
         $foreignRdv = Appointment::factory()->create();
 
-        $this->get("/clients/{$foreignClient->id}/edit")->assertForbidden();
+        $this->get("/clients/{$foreignClient->id}/edit")->assertForbidden()->assertSee('Accès refusé');
         $this->delete("/clients/{$foreignClient->id}")->assertForbidden();
         $this->get("/rendez-vous/{$foreignRdv->id}/edit")->assertForbidden();
         $this->delete("/rendez-vous/{$foreignRdv->id}")->assertForbidden();
