@@ -1,3 +1,4 @@
+{{-- Récapitulatif des achats d'un client (PortalController::purchases). number_format met les prix au format français. --}}
 @extends('layouts.app')
 @section('title', 'Achats')
 @section('content')

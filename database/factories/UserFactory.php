@@ -8,6 +8,10 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
+ * FACTORY des utilisateurs (voir l'explication dans ClientFactory).
+ * User::factory()->create()            → un commercial
+ * User::factory()->manager()->create() → un responsable
+ *
  * @extends Factory<User>
  */
 class UserFactory extends Factory

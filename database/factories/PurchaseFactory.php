@@ -6,6 +6,12 @@ use App\Models\Client;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/**
+ * FACTORY = un « générateur de fausses données » pour un modèle, utilisé par les tests
+ * et le seeder : Purchase::factory()->create() insère une ligne réaliste en base.
+ * fake() fournit des valeurs aléatoires (noms, emails...) grâce à la bibliothèque Faker.
+ * On peut forcer des valeurs : Purchase::factory()->create(['quantity' => 2]).
+ */
 class PurchaseFactory extends Factory
 {
     public function definition(): array

@@ -1,3 +1,8 @@
+{{--
+    Formulaire RDV, partagé entre création et modification (Web\AppointmentController).
+    En création on choisit le client ; en modification le client est affiché mais ne change pas.
+    Le champ datetime-local envoie une date au format 2026-11-20T14:30, que la règle « date » accepte.
+--}}
 @extends('layouts.app')
 @section('title', $appointment->exists ? 'Modifier le RDV' : 'Nouveau RDV')
 @section('content')

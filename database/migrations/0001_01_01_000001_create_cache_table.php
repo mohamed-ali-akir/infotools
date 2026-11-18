@@ -4,6 +4,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/*
+| Fichier fourni par Laravel : tables du cache (utilisé notamment par la limitation de débit).
+*/
 return new class extends Migration
 {
     /**

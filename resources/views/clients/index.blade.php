@@ -1,6 +1,8 @@
+{{-- Liste des clients / prospects (Web\ClientController::index) avec les actions. --}}
 @extends('layouts.app')
 @section('title', 'Clients')
 @section('content')
+{{-- @php(...) exécute une ligne de PHP : on calcule une fois si l'utilisateur est responsable --}}
 @php($manager = auth()->user()->isManager())
 <div class="actions"><h1 style="flex:1">{{ $manager ? 'Clients et prospects' : 'Mes clients et prospects' }}</h1>
     <a class="btn" href="{{ route('clients.create') }}">Nouveau client</a></div>

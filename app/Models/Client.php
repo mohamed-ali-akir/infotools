@@ -9,32 +9,54 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Table « clients » : clients ET prospects (futurs clients) d'un commercial.
+ * La colonne status vaut « prospect » ou « client ».
+ * La colonne user_id indique le commercial qui suit ce client (son « propriétaire »).
+ */
 class Client extends Model
 {
+    // Auditable : chaque création / modification / suppression est écrite
+    // automatiquement dans la table audit_logs (voir app/Models/Concerns/Auditable.php).
     use Auditable, HasFactory;
 
     public const STATUSES = ['prospect', 'client'];
 
+    // Colonnes remplissables via Client::create([...]) ou $client->update([...])
     protected $fillable = ['user_id', 'name', 'email', 'phone', 'company', 'address', 'status'];
 
+    // Un nouveau client est un prospect tant qu'on ne dit pas le contraire
     protected $attributes = ['status' => 'prospect'];
 
+    /**
+     * booted() est appelée une fois par Laravel au chargement du modèle.
+     * On y branche des « événements » : du code exécuté automatiquement
+     * avant/après une création, une modification, une suppression...
+     */
     protected static function booted(): void
     {
-        // Suppression en cascade côté application (et non par la clé étrangère)
-        // pour que chaque RDV / achat supprimé laisse aussi sa trace DELETE dans l'audit.
+        // Juste AVANT de supprimer un client, on supprime ses RDV et ses achats (cascade).
+        // On le fait ici en PHP (et non avec la clé étrangère SQL ON DELETE CASCADE)
+        // pour que chaque RDV / achat supprimé passe par Eloquent et laisse donc
+        // sa propre trace DELETE dans le journal d'audit.
         static::deleting(function (Client $client) {
             $client->appointments()->get()->each->delete();
             $client->purchases()->get()->each->delete();
         });
     }
 
-    /** Clients visibles par l'utilisateur : tous pour le responsable, les siens pour un commercial. */
+    /**
+     * SCOPE = un filtre réutilisable. Laravel le rend disponible sous le nom visibleTo() :
+     *   Client::visibleTo($user)->get()
+     * Le responsable voit tous les clients, un commercial seulement les siens.
+     * C'est LA règle anti-IDOR pour les listes : on l'écrit une seule fois ici.
+     */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         return $user->isManager() ? $query : $query->where('user_id', $user->id);
     }
 
+    // belongsTo = « ce client APPARTIENT À un utilisateur » (via la colonne user_id)
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

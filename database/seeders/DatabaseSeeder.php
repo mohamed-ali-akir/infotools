@@ -12,8 +12,13 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Jeu d'essai multi-commerciaux : les comptes sont ceux de l'annuaire simulé
- * (mot de passe "password" quand LDAP_FAKE=true).
+ * SEEDER = remplit la base avec un JEU D'ESSAI. Lancé par : php artisan migrate:fresh --seed
+ *
+ * Jeu d'essai multi-commerciaux (pour vérifier les droits) :
+ *  - 8 produits ;
+ *  - 1 responsable (claire.leroy), sans clients propres ;
+ *  - 3 commerciaux, chacun avec 2 prospects et 3 clients, des RDV passés et à venir, des achats.
+ * Les comptes sont ceux de l'annuaire simulé (mot de passe "password" quand LDAP_FAKE=true).
  */
 class DatabaseSeeder extends Seeder
 {
@@ -33,7 +38,8 @@ class DatabaseSeeder extends Seeder
                 continue; // le responsable n'a pas de portefeuille propre
             }
 
-            // 2 prospects (RDV de découverte) + 3 clients (RDV passés/futurs et achats)
+            // 2 prospects (RDV de découverte) + 3 clients (RDV passés/futurs et achats).
+            // count(2)->create() crée 2 lignes ; each() exécute la fonction pour chacune.
             Client::factory()->count(2)->create(['user_id' => $user->id, 'status' => 'prospect'])
                 ->each(fn (Client $c) => Appointment::factory()->create(['user_id' => $user->id, 'client_id' => $c->id, 'subject' => 'Découverte des besoins']));
 
@@ -51,7 +57,11 @@ class DatabaseSeeder extends Seeder
         $this->simulateActivity();
     }
 
-    /** Quelques actions « réelles » pour alimenter les requêtes d'analyse de l'audit. */
+    /**
+     * Quelques actions « réelles » pour alimenter les requêtes d'analyse de l'audit
+     * (docs/requetes-audit.sql) : sans elles, les requêtes ne renverraient rien.
+     * Auth::setUser() simule l'utilisateur connecté pour que l'audit enregistre son user_id.
+     */
     private function simulateActivity(): void
     {
         $alice = User::firstWhere('username', 'alice.martin');

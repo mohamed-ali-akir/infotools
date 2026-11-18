@@ -1,3 +1,9 @@
+{{--
+    Formulaire client, partagé entre création et modification (Web\ClientController::create / edit).
+    $client->exists vaut false pour un nouveau client, true pour un client existant :
+    on adapte le titre, l'URL d'envoi et la méthode (POST pour créer, PUT pour modifier).
+    old('champ', valeur) : après une erreur de validation, on réaffiche ce que l'utilisateur avait tapé.
+--}}
 @extends('layouts.app')
 @section('title', $client->exists ? 'Modifier le client' : 'Nouveau client')
 @section('content')
@@ -18,6 +24,7 @@
                 @endforeach
             </select>
         </label>
+        {{-- liste des commerciaux : uniquement pour le responsable (vide pour un commercial) --}}
         @if ($commercials->isNotEmpty())
             <label>Commercial
                 <select name="user_id">

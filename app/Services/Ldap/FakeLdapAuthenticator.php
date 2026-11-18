@@ -4,7 +4,11 @@ namespace App\Services\Ldap;
 
 use App\Models\User;
 
-/** Annuaire simulé pour le développement et les tests. Ne jamais activer en production. */
+/**
+ * Annuaire simulé pour le développement et les tests. Ne jamais activer en production.
+ * Activé quand LDAP_FAKE=true dans .env (voir AppServiceProvider).
+ * Tous les comptes ont le mot de passe « password ». Le seeder crée les mêmes comptes.
+ */
 class FakeLdapAuthenticator implements LdapAuthenticatorInterface
 {
     public const USERS = [
@@ -20,6 +24,7 @@ class FakeLdapAuthenticator implements LdapAuthenticatorInterface
             return null;
         }
 
+        // + sur des tableaux = fusion (les clés du tableau de gauche sont prioritaires)
         return ['username' => $username, 'email' => $username.'@corp.local'] + self::USERS[$username];
     }
 }

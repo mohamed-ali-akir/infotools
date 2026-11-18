@@ -4,12 +4,25 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/*
+| MIGRATION = un fichier PHP qui crée ou modifie des tables. C'est le « script SQL » du projet,
+| versionné avec le code : chaque membre de l'équipe obtient la même base avec
+|   php artisan migrate               (applique les migrations pas encore jouées)
+|   php artisan migrate:fresh --seed  (supprime tout, recrée les tables, remplit le jeu d'essai)
+| up() crée, down() annule. Les fichiers sont exécutés dans l'ordre de leur nom (date en préfixe).
+|
+| Ce fichier crée les tables du CRM. Schéma :
+|   users 1──n clients 1──n appointments n──1 users
+|               clients 1──n purchases n──1 products
+|   audit_logs : journal indépendant (pas de clé étrangère)
+*/
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::create('clients', function (Blueprint $table) {
-            $table->id();
+            $table->id(); // clé primaire auto-incrémentée « id »
+            // foreignId('user_id')->constrained() = colonne user_id + clé étrangère vers users.id
             $table->foreignId('user_id')->constrained()->cascadeOnDelete(); // commercial propriétaire
             $table->string('name');
             $table->string('email')->nullable();
@@ -17,15 +30,15 @@ return new class extends Migration
             $table->string('company')->nullable();
             $table->string('address')->nullable();
             $table->string('status', 20)->default('prospect'); // prospect | client
-            $table->timestamps();
+            $table->timestamps(); // colonnes created_at et updated_at, remplies automatiquement
         });
 
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('sku')->unique();
+            $table->string('sku')->unique(); // référence produit, unique
             $table->text('description')->nullable();
-            $table->decimal('price', 10, 2);
+            $table->decimal('price', 10, 2); // 10 chiffres dont 2 après la virgule
             $table->unsignedInteger('stock')->default(0);
             $table->timestamps();
         });
@@ -35,7 +48,7 @@ return new class extends Migration
             $table->foreignId('client_id')->constrained()->cascadeOnDelete();
             $table->foreignId('product_id')->constrained()->cascadeOnDelete();
             $table->unsignedInteger('quantity');
-            $table->decimal('unit_price', 10, 2);
+            $table->decimal('unit_price', 10, 2); // prix au moment de l'achat (le catalogue peut changer)
             $table->dateTime('purchased_at');
             $table->timestamps();
         });
@@ -44,7 +57,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('client_id')->constrained()->cascadeOnDelete();
-            $table->dateTime('starts_at')->index();
+            $table->dateTime('starts_at')->index(); // index : la recherche des RDV à venir reste rapide
             $table->string('subject');
             $table->text('notes')->nullable();
             $table->timestamps();

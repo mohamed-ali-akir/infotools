@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
+/** Catalogue produits via l'API : accessible à un utilisateur connecté. */
 class ProductApiTest extends TestCase
 {
     use RefreshDatabase;

@@ -7,6 +7,10 @@ use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validation de la création d'un client / prospect (API et portail web).
+ * Les règles sont réutilisées par UpdateClientRequest pour la modification.
+ */
 class StoreClientRequest extends FormRequest
 {
     public function authorize(): bool
@@ -17,13 +21,15 @@ class StoreClientRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // not_regex:/[<>]/ refuse les chevrons : bloque les balises HTML/JS (XSS)
             'name' => ['required', 'string', 'max:120', 'not_regex:/[<>]/'],
-            'email' => ['nullable', 'email', 'max:190'],
-            'phone' => ['nullable', 'regex:/^[0-9+\s().-]{6,20}$/'],
+            'email' => ['nullable', 'email', 'max:190'],          // nullable = champ facultatif
+            'phone' => ['nullable', 'regex:/^[0-9+\s().-]{6,20}$/'], // chiffres, espaces, + ( ) . -
             'company' => ['nullable', 'string', 'max:120', 'not_regex:/[<>]/'],
             'address' => ['nullable', 'string', 'max:255', 'not_regex:/[<>]/'],
-            'status' => ['nullable', Rule::in(Client::STATUSES)],
-            // seul le responsable peut attribuer un client à un commercial
+            'status' => ['nullable', Rule::in(Client::STATUSES)],  // prospect ou client uniquement
+            // Seul le responsable peut attribuer un client à un commercial (qui doit exister et être commercial).
+            // Pour un commercial, envoyer user_id est interdit (prohibited) : anti-IDOR.
             'user_id' => $this->user()->isManager()
                 ? ['nullable', 'integer', Rule::exists('users', 'id')->where('role', User::ROLE_COMMERCIAL)]
                 : ['prohibited'],

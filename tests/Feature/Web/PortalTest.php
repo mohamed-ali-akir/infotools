@@ -11,6 +11,10 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Pages du portail : redirection vers /login, connexion, accueil personnalisé,
+ * échappement XSS, produits, achats d'un client, déconnexion.
+ */
 class PortalTest extends TestCase
 {
     use RefreshDatabase;

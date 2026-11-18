@@ -10,22 +10,36 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
+/**
+ * SERVICE PROVIDER = la classe de configuration exécutée au démarrage de l'application
+ * (déclarée dans bootstrap/providers.php). On y règle les « branchements » globaux.
+ */
 class AppServiceProvider extends ServiceProvider
 {
+    /** register() : dire à Laravel quel objet fournir quand une classe en demande un. */
     public function register(): void
     {
+        // Quand un constructeur demande LdapAuthenticatorInterface, Laravel donne :
+        //  - l'annuaire simulé si LDAP_FAKE=true dans .env (développement) ;
+        //  - le vrai Active Directory sinon.
+        // (condition ? valeurSiVrai : valeurSiFaux) = opérateur ternaire
         $this->app->bind(LdapAuthenticatorInterface::class, fn () => config('ldap.fake')
             ? new FakeLdapAuthenticator
             : new LdapAuthenticator);
     }
 
+    /** boot() : configuration exécutée une fois tout chargé. */
     public function boot(): void
     {
+        // LIMITATION DE DÉBIT (throttling) contre les attaques par force brute.
+        // Les noms 'login' et 'api' sont utilisés dans les routes : ->middleware('throttle:login').
+        // Au-delà de la limite, Laravel répond automatiquement 429 Too Many Requests.
+
         // 5 tentatives de connexion / minute par IP + identifiant
         RateLimiter::for('login', fn (Request $r) => Limit::perMinute(5)
             ->by($r->ip().'|'.strtolower((string) $r->input('username'))));
 
-        // 60 requêtes / minute par commercial sur les routes API protégées
+        // 60 requêtes / minute par utilisateur sur les routes API protégées
         RateLimiter::for('api', fn (Request $r) => Limit::perMinute(60)
             ->by($r->user()?->id ?: $r->ip()));
     }

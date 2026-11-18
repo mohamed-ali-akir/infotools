@@ -9,6 +9,10 @@ use App\Policies\AppointmentPolicy;
 use App\Policies\ClientPolicy;
 use Tests\TestCase;
 
+/**
+ * Test UNITAIRE des Policies : on appelle directement leurs méthodes, sans requête HTTP
+ * ni base de données (les objets User / Client sont construits en mémoire).
+ */
 class PoliciesTest extends TestCase
 {
     private function user(int $id, string $role = User::ROLE_COMMERCIAL): User
