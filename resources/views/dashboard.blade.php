@@ -18,7 +18,7 @@
                 <td><div class="actions">
                     <a href="{{ route('appointments.edit', $a) }}">Modifier</a>
                     {{-- Un formulaire HTML ne connaît que GET et POST : @method('DELETE') indique à Laravel la vraie méthode --}}
-                    <form method="POST" action="{{ route('appointments.destroy', $a) }}" onsubmit="return confirm('Supprimer ce rendez-vous ?')">
+                    <form method="POST" action="{{ route('appointments.destroy', $a) }}" data-confirm="Supprimer ce rendez-vous ?">
                         @csrf @method('DELETE')<button>Supprimer</button>
                     </form>
                 </div></td>

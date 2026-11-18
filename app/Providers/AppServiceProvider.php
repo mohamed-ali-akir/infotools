@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -36,6 +37,11 @@ class AppServiceProvider extends ServiceProvider
         // Les ressources API renvoient l'objet directement ({"id": 1, ...}) et non
         // {"data": {...}}. Les listes paginées gardent la clé « data » + « links » / « meta ».
         JsonResource::withoutWrapping();
+
+        // En production, tous les liens générés sont en HTTPS (jamais de mot de passe en clair)
+        if ($this->app->isProduction()) {
+            URL::forceScheme('https');
+        }
 
         // Liens de pagination en HTML simple (la vue par défaut suppose Tailwind, non utilisé ici)
         Paginator::defaultView('pagination');

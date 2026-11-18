@@ -5,6 +5,7 @@
 | les middlewares et la gestion des erreurs. Rarement modifié.
 */
 
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,7 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',                             // URL de supervision : répond 200 si l'appli tourne
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // En-têtes de sécurité HTTP sur toutes les réponses (portail et API)
+        $middleware->append(SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Les erreurs de l'API (403, 404, 422...) sont renvoyées en JSON, jamais en page HTML
