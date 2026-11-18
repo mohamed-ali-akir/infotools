@@ -25,10 +25,12 @@ use Illuminate\Support\Facades\Gate;
  */
 class ClientController extends Controller
 {
-    /** GET /api/v1/clients → les clients visibles par l'utilisateur, 20 par page */
+    /** GET /api/v1/clients?q=…&status=… → les clients visibles par l'utilisateur, 20 par page */
     public function index(Request $request): AnonymousResourceCollection
     {
-        return ClientResource::collection(Client::visibleTo($request->user())->orderBy('name')->paginate(20));
+        return ClientResource::collection(
+            Client::visibleTo($request->user())->filter($request->only('q', 'status'))->orderBy('name')->paginate(20)
+        );
     }
 
     /** POST /api/v1/clients → crée un client (201 Created) */

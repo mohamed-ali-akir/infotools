@@ -22,10 +22,15 @@ use Illuminate\View\View;
  */
 class ClientController extends Controller
 {
-    /** GET /clients → liste (resources/views/clients/index.blade.php) */
+    /** GET /clients?q=…&status=… → liste filtrable (resources/views/clients/index.blade.php) */
     public function index(Request $request): View
     {
-        $clients = Client::visibleTo($request->user())->with('user:id,name')->orderBy('name')->paginate(20);
+        $clients = Client::visibleTo($request->user())
+            ->filter($request->only('q', 'status'))
+            ->with('user:id,name')
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString(); // garde la recherche dans les liens de pagination
 
         return view('clients.index', ['clients' => $clients]);
     }

@@ -58,6 +58,26 @@ class Client extends Model
     }
 
     /**
+     * Recherche (nom, société ou email) et filtre par statut, utilisés par la liste
+     * du portail et par l'API : Client::filter(['q' => 'garage', 'status' => 'prospect']).
+     * Les valeurs vides sont ignorées ; un statut inconnu aussi.
+     *
+     * @param  array{q?: ?string, status?: ?string}  $filters
+     */
+    public function scopeFilter(Builder $query, array $filters): Builder
+    {
+        $search = trim((string) ($filters['q'] ?? ''));
+        $status = $filters['status'] ?? null;
+
+        return $query
+            ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('company', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%")))
+            ->when(in_array($status, self::STATUSES, true), fn (Builder $q) => $q->where('status', $status));
+    }
+
+    /**
      * Crée un client. Il est rattaché au commercial choisi par le responsable (user_id),
      * sinon à son créateur. Utilisé par le portail ET par l'API : une seule règle.
      *

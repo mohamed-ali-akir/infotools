@@ -42,5 +42,5 @@ Route::middleware('auth')->group(function () {
     Route::resource('rendez-vous', AppointmentController::class)
         ->parameters(['rendez-vous' => 'appointment'])
         ->names('appointments')
-        ->except(['index', 'show']);
+        ->except('show'); // index = historique des RDV passés
 });

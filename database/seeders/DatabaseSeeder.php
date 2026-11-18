@@ -95,7 +95,7 @@ class DatabaseSeeder extends Seeder
         $alice = User::firstWhere('username', 'alice.martin');
         Auth::setUser($alice);
         $rdv = $alice->appointments()->where('starts_at', '>', now())->first();
-        foreach (['10:00', '14:30', '16:00'] as $hour) { // RDV déplacé 3 fois dans la semaine
+        foreach (['08:15', '12:45', '18:15'] as $hour) { // RDV déplacé 3 fois dans la semaine (heures hors créneaux du seeder : vrais changements)
             $rdv->update(['starts_at' => $rdv->starts_at->setTimeFromTimeString($hour)]);
         }
 

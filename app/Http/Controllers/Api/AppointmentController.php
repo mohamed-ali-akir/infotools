@@ -21,12 +21,16 @@ use Illuminate\Support\Facades\Gate;
  */
 class AppointmentController extends Controller
 {
-    /** GET /api/v1/appointments → RDV à venir (tous pour le responsable, les siens pour un commercial) */
+    /**
+     * GET /api/v1/appointments → RDV à venir (tous pour le responsable, les siens pour un commercial)
+     * GET /api/v1/appointments?period=past → historique (100 derniers RDV passés)
+     */
     public function index(Request $request): AnonymousResourceCollection
     {
-        return AppointmentResource::collection(
-            Appointment::visibleTo($request->user())->upcoming()->with('client:id,name,company')->get()
-        );
+        $query = Appointment::visibleTo($request->user())->with('client:id,name,company');
+        $query = $request->query('period') === 'past' ? $query->past()->limit(100) : $query->upcoming();
+
+        return AppointmentResource::collection($query->get());
     }
 
     /** GET /api/v1/appointments/{appointment} */

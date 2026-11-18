@@ -36,6 +36,12 @@ class Appointment extends Model
         return $query->where('starts_at', '>=', now())->orderBy('starts_at');
     }
 
+    /** RDV passés, du plus récent au plus ancien (historique). */
+    public function scopePast(Builder $query): Builder
+    {
+        return $query->where('starts_at', '<', now())->orderByDesc('starts_at');
+    }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);

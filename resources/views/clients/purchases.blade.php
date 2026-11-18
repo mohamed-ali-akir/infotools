@@ -4,7 +4,7 @@
 @section('content')
 <h1>Achats de {{ $client->name }}</h1>
 <div class="card">
-    <table>
+    <div class="table-wrap"><table>
         <tr><th>Date</th><th>Produit</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr>
         @forelse ($purchases as $p)
             <tr><td>{{ $p->purchased_at->format('d/m/Y') }}</td><td>{{ $p->product->name }}</td><td>{{ $p->quantity }}</td>
@@ -13,7 +13,7 @@
         @empty
             <tr><td colspan="5">Aucun achat.</td></tr>
         @endforelse
-    </table>
+    </table></div>
     <p><strong>Total : {{ number_format((float) $total, 2, ',', ' ') }} €</strong></p>
 </div>
 @endsection

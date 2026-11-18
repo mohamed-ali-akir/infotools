@@ -8,6 +8,7 @@ use App\Services\Ldap\LdapAuthenticatorInterface;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -35,6 +36,9 @@ class AppServiceProvider extends ServiceProvider
         // Les ressources API renvoient l'objet directement ({"id": 1, ...}) et non
         // {"data": {...}}. Les listes paginées gardent la clé « data » + « links » / « meta ».
         JsonResource::withoutWrapping();
+
+        // Liens de pagination en HTML simple (la vue par défaut suppose Tailwind, non utilisé ici)
+        Paginator::defaultView('pagination');
 
         // LIMITATION DE DÉBIT (throttling) contre les attaques par force brute.
         // Les noms 'login' et 'api' sont utilisés dans les routes : ->middleware('throttle:login').

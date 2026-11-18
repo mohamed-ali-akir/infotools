@@ -6,7 +6,7 @@
 <div class="card">
     <div class="actions"><h2 style="flex:1">{{ $user->isManager() ? 'Prochains rendez-vous de l\'équipe' : 'Vos prochains rendez-vous' }}</h2>
         <a class="btn" href="{{ route('appointments.create') }}">Nouveau RDV</a></div>
-    <table>
+    <div class="table-wrap"><table>
         <tr><th>Date</th><th>Objet</th><th>Client</th>@if($user->isManager())<th>Commercial</th>@endif<th></th></tr>
         {{-- @forelse = @foreach avec un bloc @empty si la liste est vide --}}
         @forelse ($appointments as $a)
@@ -26,6 +26,6 @@
         @empty
             <tr><td colspan="5">Aucun rendez-vous à venir.</td></tr>
         @endforelse
-    </table>
+    </table></div>
 </div>
 @endsection
