@@ -1,0 +1,44 @@
+Test d'intégration contre un Active Directory réel (Samba 4.19 AD DC, domaine corp.local)
+Comptes : alice.martin (Commerciaux), claire.leroy (Responsables), dev.durand (Developpeurs),
+          bruno.petit (Equipe Lyon, elle-même membre de Commerciaux : groupe imbriqué)
+Date : 2026-11-18T15:52:47+00:00
+
+=== 1) LDAPS (ldaps://vm.corp.local:636, LDAP_CA_CERT = autorité du DC) ===
+
+   PASS  Tests\Feature\LdapIntegrationTest
+  ✓ commercial is authenticated with directory data                      0.14s  
+  ✓ manager gets manager role                                            0.03s  
+  ✓ wrong password and other groups are refused                          0.05s  
+  ✓ member of a nested group is a commercial                             0.03s  
+  ✓ full api login against the real directory                            0.05s  
+
+  Tests:    5 passed (13 assertions)
+  Duration: 0.38s
+
+
+=== 2) STARTTLS (ldap://vm.corp.local:389 + LDAP_TLS=true) ===
+
+   PASS  Tests\Feature\LdapIntegrationTest
+  ✓ commercial is authenticated with directory data                      0.20s  
+  ✓ manager gets manager role                                            0.03s  
+  ✓ wrong password and other groups are refused                          0.05s  
+  ✓ member of a nested group is a commercial                             0.03s  
+  ✓ full api login against the real directory                            0.05s  
+
+  Tests:    5 passed (13 assertions)
+  Duration: 0.45s
+
+
+=== 3) ldap:// sans chiffrement ===
+Refusé par l'AD : « BindSimple: Transport encryption required » (comportement attendu d'un AD sécurisé).
+
+=== 4) Portail en mode AD réel (LDAP_FAKE=false) ===
+alice.martin / mot de passe de test 'password' : refusé
+alice.martin / vrai mot de passe AD          : connecté (capture docs/images/20-connexion-ad-reel.png)
+dev.durand (groupe Developpeurs)              : refusé
+
+Lignes d'audit correspondantes :
+LOGIN_FAILED user=-  {"username":"alice.martin"}
+LOGIN        user=2
+LOGOUT       user=2
+LOGIN_FAILED user=-  {"username":"dev.durand"}

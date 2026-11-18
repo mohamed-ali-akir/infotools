@@ -4,6 +4,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/*
+| Fichier fourni par Laravel : tables des tâches en file d'attente (non utilisées ici).
+*/
 return new class extends Migration
 {
     /**

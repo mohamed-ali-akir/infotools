@@ -1,0 +1,80 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\AuditLog;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+/**
+ * Connexion à l'API : jeton délivré, refus des mauvais identifiants et des non-commerciaux,
+ * routes protégées (401 sans jeton), déconnexion qui révoque le jeton.
+ */
+class AuthTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_commercial_can_login_and_receives_token(): void
+    {
+        $this->postJson('/api/v1/login', ['username' => 'alice.martin', 'password' => 'password'])
+            ->assertOk()
+            ->assertJsonStructure(['token', 'user' => ['id', 'name', 'username']]);
+
+        $this->assertDatabaseHas('users', ['username' => 'alice.martin']);
+    }
+
+    public function test_wrong_password_is_rejected(): void
+    {
+        $this->postJson('/api/v1/login', ['username' => 'alice.martin', 'password' => 'nope'])
+            ->assertStatus(401);
+    }
+
+    public function test_user_outside_commercial_group_is_rejected(): void
+    {
+        // inconnu de l'annuaire simulé = hors groupe commerciaux
+        $this->postJson('/api/v1/login', ['username' => 'intrus', 'password' => 'password'])
+            ->assertStatus(401);
+
+        $this->assertDatabaseMissing('users', ['username' => 'intrus']);
+    }
+
+    public function test_protected_routes_require_authentication(): void
+    {
+        $this->getJson('/api/v1/me')->assertStatus(401);
+        $this->getJson('/api/v1/clients')->assertStatus(401);
+        $this->getJson('/api/v1/products')->assertStatus(401);
+    }
+
+    public function test_me_returns_authenticated_user(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('id', $user->id);
+    }
+
+    public function test_logout_revokes_tokens_and_is_audited(): void
+    {
+        $token = $this->postJson('/api/v1/login', ['username' => 'alice.martin', 'password' => 'password'])
+            ->json('token');
+
+        $this->withToken($token)->postJson('/api/v1/logout')->assertOk();
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+        $this->assertTrue(AuditLog::where('action', 'LOGOUT')->exists());
+    }
+
+    public function test_api_token_expires_after_a_working_day(): void
+    {
+        $token = $this->postJson('/api/v1/login', ['username' => 'alice.martin', 'password' => 'password'])->json('token');
+
+        $this->withToken($token)->getJson('/api/v1/me')->assertOk();
+
+        $this->travel(8)->hours();
+        $this->travel(1)->minutes();
+        $this->app['auth']->forgetGuards(); // nouvelle requête : l'utilisateur n'est plus mémorisé
+        $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
+    }
+}

@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Services\Ldap;
+
+use App\Models\User;
+
+/**
+ * Authentification réelle sur l'Active Directory, avec l'extension PHP « ldap ».
+ * Paramètres lus dans config/ldap.php (eux-mêmes lus dans le fichier .env).
+ *
+ * Étapes : connexion au contrôleur de domaine → bind (vérification du mot de passe)
+ * → recherche de l'utilisateur → lecture de ses groupes → rôle CRM.
+ */
+class LdapAuthenticator implements LdapAuthenticatorInterface
+{
+    public function authenticate(string $username, string $password): ?array
+    {
+        // Un mot de passe vide = bind anonyme côté LDAP (accepté par l'AD !) : à refuser explicitement.
+        if ($username === '' || $password === '') {
+            return null;
+        }
+
+        // Autorité de certification interne : à déclarer AVANT la connexion (option globale, d'où null)
+        if (config('ldap.ca_cert')) {
+            ldap_set_option(null, LDAP_OPT_X_TLS_CACERTFILE, config('ldap.ca_cert'));
+        }
+
+        // Le @ devant une fonction masque ses avertissements PHP : on teste le résultat nous-mêmes.
+        $conn = @ldap_connect(config('ldap.host'));
+        if (! $conn) {
+            return null;
+        }
+
+        ldap_set_option($conn, LDAP_OPT_PROTOCOL_VERSION, 3); // LDAP v3, exigé par l'AD
+        ldap_set_option($conn, LDAP_OPT_REFERRALS, 0);        // recommandé avec l'AD
+        ldap_set_option($conn, LDAP_OPT_NETWORK_TIMEOUT, 5);  // pas plus de 5 s si le serveur ne répond pas
+
+        // TLS demandé mais impossible : on refuse plutôt que d'envoyer le mot de passe en clair
+        if (config('ldap.use_tls') && ! @ldap_start_tls($conn)) {
+            return null;
+        }
+
+        // Bind avec le compte de l'utilisateur (format UPN : alice.martin@corp.local).
+        // Si le mot de passe est faux, l'AD refuse et ldap_bind renvoie false.
+        if (! @ldap_bind($conn, $username.'@'.config('ldap.domain'), $password)) {
+            return null;
+        }
+
+        // Recherche de la fiche de l'utilisateur. ldap_escape protège contre l'injection LDAP
+        // (caractères spéciaux comme * ( ) dans l'identifiant).
+        $filter = '(sAMAccountName='.ldap_escape($username, '', LDAP_ESCAPE_FILTER).')';
+        $search = @ldap_search($conn, config('ldap.base_dn'), $filter, ['displayName', 'mail', 'memberOf', 'sAMAccountName']);
+        $entries = $search ? ldap_get_entries($conn, $search) : ['count' => 0];
+
+        if ($entries['count'] !== 1) {
+            ldap_unbind($conn);
+
+            return null;
+        }
+
+        // Les attributs LDAP arrivent en minuscules et sous forme de tableaux : [0] = 1re valeur
+        $entry = $entries[0];
+        // Groupes directs ET imbriqués (ex. « Équipe Lyon » membre de « Commerciaux ») ;
+        // si l'annuaire ne sait pas faire la recherche récursive, on garde memberOf (groupes directs).
+        $groups = $this->nestedGroups($conn, $entry['dn']) ?: ($entry['memberof'] ?? []);
+        ldap_unbind($conn);
+
+        $role = self::roleFromGroups($groups);
+        if (! $role) {
+            return null; // l'utilisateur existe mais n'est ni commercial ni responsable
+        }
+
+        return [
+            'username' => $entry['samaccountname'][0] ?? $username,
+            'name' => $entry['displayname'][0] ?? $username,
+            'email' => $entry['mail'][0] ?? null,
+            'role' => $role,
+        ];
+    }
+
+    /**
+     * DN de tous les groupes dont l'utilisateur est membre, directement ou via des sous-groupes.
+     * Utilise la règle Active Directory LDAP_MATCHING_RULE_IN_CHAIN (OID 1.2.840.113556.1.4.1941),
+     * qui parcourt les groupes imbriqués côté serveur, en une seule requête.
+     *
+     * @return list<string> liste vide si la recherche échoue
+     */
+    private function nestedGroups($conn, string $userDn): array
+    {
+        $filter = '(&(objectClass=group)(member:1.2.840.113556.1.4.1941:='.ldap_escape($userDn, '', LDAP_ESCAPE_FILTER).'))';
+        $search = @ldap_search($conn, config('ldap.base_dn'), $filter, ['cn']);
+        if (! $search) {
+            return [];
+        }
+
+        $entries = ldap_get_entries($conn, $search);
+        $dns = [];
+        for ($i = 0; $i < $entries['count']; $i++) {
+            $dns[] = $entries[$i]['dn'];
+        }
+
+        return $dns;
+    }
+
+    /**
+     * Déduit le rôle CRM à partir des DN de groupes (attribut memberOf).
+     * Exemple de DN : « CN=Commerciaux,OU=Groupes,DC=corp,DC=local » → groupe « commerciaux ».
+     * Le groupe responsable l'emporte sur le groupe commercial.
+     * Méthode « static » et sans réseau : elle peut être testée seule (tests/Unit/LdapRoleTest.php).
+     */
+    public static function roleFromGroups(array $memberOf): ?string
+    {
+        $groups = [];
+        foreach ($memberOf as $key => $dn) {
+            // l'extension ldap ajoute une clé 'count' qu'on ignore ; on extrait le CN de chaque DN
+            if ($key !== 'count' && preg_match('/^CN=([^,]+),/i', $dn, $m)) {
+                $groups[] = mb_strtolower($m[1]);
+            }
+        }
+
+        // match(true) = enchaînement de conditions : la 1re vraie gagne
+        return match (true) {
+            in_array(mb_strtolower(config('ldap.manager_group')), $groups, true) => User::ROLE_MANAGER,
+            in_array(mb_strtolower(config('ldap.commercial_group')), $groups, true) => User::ROLE_COMMERCIAL,
+            default => null,
+        };
+    }
+}

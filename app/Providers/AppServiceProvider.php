@@ -2,23 +2,73 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Services\AuditLogger;
+use App\Services\Ldap\FakeLdapAuthenticator;
+use App\Services\Ldap\LdapAuthenticator;
+use App\Services\Ldap\LdapAuthenticatorInterface;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
+/**
+ * SERVICE PROVIDER = la classe de configuration exécutée au démarrage de l'application
+ * (déclarée dans bootstrap/providers.php). On y règle les « branchements » globaux.
+ */
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
+    /** register() : dire à Laravel quel objet fournir quand une classe en demande un. */
     public function register(): void
     {
-        //
+        // Quand un constructeur demande LdapAuthenticatorInterface, Laravel donne :
+        //  - l'annuaire simulé si LDAP_FAKE=true dans .env (développement) ;
+        //  - le vrai Active Directory sinon.
+        // (condition ? valeurSiVrai : valeurSiFaux) = opérateur ternaire
+        $this->app->bind(LdapAuthenticatorInterface::class, fn () => config('ldap.fake')
+            ? new FakeLdapAuthenticator
+            : new LdapAuthenticator);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
+    /** boot() : configuration exécutée une fois tout chargé. */
     public function boot(): void
     {
-        //
+        // Les ressources API renvoient l'objet directement ({"id": 1, ...}) et non
+        // {"data": {...}}. Les listes paginées gardent la clé « data » + « links » / « meta ».
+        JsonResource::withoutWrapping();
+
+        // En production, tous les liens générés sont en HTTPS (jamais de mot de passe en clair)
+        if ($this->app->isProduction()) {
+            URL::forceScheme('https');
+        }
+
+        // Liens de pagination en HTML simple (la vue par défaut suppose Tailwind, non utilisé ici)
+        Paginator::defaultView('pagination');
+
+        // ACCÈS REFUSÉS JOURNALISÉS : Gate::after est appelé après CHAQUE vérification de droits
+        // (Policies). Quand la réponse est « non » sur une donnée précise, on écrit ACCESS_DENIED
+        // dans l'audit : un commercial qui essaie les identifiants de ses collègues (IDOR) est repéré.
+        Gate::after(function (User $user, string $ability, ?bool $result, array $arguments) {
+            if ($result === false && ($arguments[0] ?? null) instanceof Model) {
+                app(AuditLogger::class)->log('ACCESS_DENIED', $arguments[0], ['ability' => $ability], $user->id);
+            }
+        });
+
+        // LIMITATION DE DÉBIT (throttling) contre les attaques par force brute.
+        // Les noms 'login' et 'api' sont utilisés dans les routes : ->middleware('throttle:login').
+        // Au-delà de la limite, Laravel répond automatiquement 429 Too Many Requests.
+
+        // 5 tentatives de connexion / minute par IP + identifiant
+        RateLimiter::for('login', fn (Request $r) => Limit::perMinute(5)
+            ->by($r->ip().'|'.strtolower((string) $r->input('username'))));
+
+        // 60 requêtes / minute par utilisateur sur les routes API protégées
+        RateLimiter::for('api', fn (Request $r) => Limit::perMinute(60)
+            ->by($r->user()?->id ?: $r->ip()));
     }
 }
