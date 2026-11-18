@@ -61,6 +61,21 @@ class IdorTest extends TestCase
         $this->assertDatabaseMissing('appointments', ['id' => $this->bobAppointment->id, 'subject' => 'Piraté']);
     }
 
+    public function test_cannot_delete_another_commercials_client_or_appointment(): void
+    {
+        $this->deleteJson("/api/clients/{$this->bobClient->id}")->assertForbidden();
+        $this->deleteJson("/api/appointments/{$this->bobAppointment->id}")->assertForbidden();
+
+        $this->assertModelExists($this->bobClient);
+        $this->assertModelExists($this->bobAppointment);
+    }
+
+    public function test_commercial_cannot_assign_a_client_to_someone_else(): void
+    {
+        $this->postJson('/api/clients', ['name' => 'Nouveau', 'user_id' => $this->bob->id])
+            ->assertStatus(422)->assertJsonValidationErrors('user_id');
+    }
+
     public function test_cannot_create_appointment_for_another_commercials_client(): void
     {
         $this->postJson('/api/appointments', [

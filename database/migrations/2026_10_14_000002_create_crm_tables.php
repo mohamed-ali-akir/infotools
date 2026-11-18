@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('phone')->nullable();
             $table->string('company')->nullable();
             $table->string('address')->nullable();
+            $table->string('status', 20)->default('prospect'); // prospect | client
             $table->timestamps();
         });
 
@@ -49,15 +50,19 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        // Journal d'audit (exigence transversale du cahier des charges) : une ligne par
+        // INSERT/UPDATE/DELETE sur une table critique, plus les événements de connexion.
         Schema::create('audit_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->nullable()->index();
-            $table->string('action')->index();
-            $table->string('entity_type')->nullable();
-            $table->unsignedBigInteger('entity_id')->nullable();
+            $table->unsignedBigInteger('user_id')->nullable()->index(); // pas de FK : le journal survit à l'utilisateur
+            $table->string('table_name', 64)->nullable();
+            $table->unsignedBigInteger('row_id')->nullable();
+            $table->string('action', 16)->index(); // INSERT | UPDATE | DELETE | LOGIN | LOGIN_FAILED | LOGOUT
+            $table->json('changed')->nullable();   // {"before": {...}, "after": {...}}
             $table->string('ip', 45)->nullable();
-            $table->json('metadata')->nullable();
-            $table->timestamps();
+            $table->timestamp('created_at')->useCurrent()->index();
+
+            $table->index(['table_name', 'row_id']);
         });
     }
 

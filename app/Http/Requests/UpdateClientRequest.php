@@ -2,9 +2,8 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-class UpdateClientRequest extends FormRequest
+/** Mêmes règles que la création, mais chaque champ est facultatif (mise à jour partielle). */
+class UpdateClientRequest extends StoreClientRequest
 {
     public function authorize(): bool
     {
@@ -13,12 +12,6 @@ class UpdateClientRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
-            'name' => ['sometimes', 'required', 'string', 'max:120', 'not_regex:/[<>]/'],
-            'email' => ['sometimes', 'nullable', 'email', 'max:190'],
-            'phone' => ['sometimes', 'nullable', 'regex:/^[0-9+\s().-]{6,20}$/'],
-            'company' => ['sometimes', 'nullable', 'string', 'max:120', 'not_regex:/[<>]/'],
-            'address' => ['sometimes', 'nullable', 'string', 'max:255', 'not_regex:/[<>]/'],
-        ];
+        return array_map(fn (array $rules) => ['sometimes', ...$rules], parent::rules());
     }
 }

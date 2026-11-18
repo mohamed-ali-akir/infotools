@@ -11,30 +11,32 @@ use Tests\TestCase;
 
 class PoliciesTest extends TestCase
 {
-    private function user(int $id): User
+    private function user(int $id, string $role = User::ROLE_COMMERCIAL): User
     {
-        return (new User)->forceFill(['id' => $id]);
+        return (new User)->forceFill(['id' => $id, 'role' => $role]);
     }
 
-    public function test_client_policy_only_allows_owner(): void
+    public function test_only_the_owner_commercial_is_allowed(): void
     {
-        $client = (new Client)->forceFill(['user_id' => 1]);
-        $policy = new ClientPolicy;
+        $cases = [
+            [new ClientPolicy, (new Client)->forceFill(['user_id' => 1])],
+            [new AppointmentPolicy, (new Appointment)->forceFill(['user_id' => 1])],
+        ];
 
-        $this->assertTrue($policy->view($this->user(1), $client));
-        $this->assertTrue($policy->update($this->user(1), $client));
-        $this->assertFalse($policy->view($this->user(2), $client));
-        $this->assertFalse($policy->update($this->user(2), $client));
+        foreach ($cases as [$policy, $model]) {
+            $this->assertNull($policy->before($this->user(1)), 'un commercial passe par les règles détaillées');
+            foreach (['view', 'update', 'delete'] as $ability) {
+                $this->assertTrue($policy->{$ability}($this->user(1), $model), "propriétaire : {$ability}");
+                $this->assertFalse($policy->{$ability}($this->user(2), $model), "autre commercial : {$ability}");
+            }
+        }
     }
 
-    public function test_appointment_policy_only_allows_owner(): void
+    public function test_manager_is_allowed_everything(): void
     {
-        $appointment = (new Appointment)->forceFill(['user_id' => 1]);
-        $policy = new AppointmentPolicy;
+        $manager = $this->user(99, User::ROLE_MANAGER);
 
-        $this->assertTrue($policy->view($this->user(1), $appointment));
-        $this->assertTrue($policy->update($this->user(1), $appointment));
-        $this->assertFalse($policy->view($this->user(2), $appointment));
-        $this->assertFalse($policy->update($this->user(2), $appointment));
+        $this->assertTrue((new ClientPolicy)->before($manager));
+        $this->assertTrue((new AppointmentPolicy)->before($manager));
     }
 }

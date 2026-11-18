@@ -2,12 +2,16 @@
 
 namespace App\Services\Ldap;
 
+use App\Models\User;
+
 /** Annuaire simulé pour le développement et les tests. Ne jamais activer en production. */
 class FakeLdapAuthenticator implements LdapAuthenticatorInterface
 {
-    private const USERS = [
-        'alice.martin' => ['name' => 'Alice Martin', 'email' => 'alice.martin@corp.local'],
-        'bob.durand' => ['name' => 'Bob Durand', 'email' => 'bob.durand@corp.local'],
+    public const USERS = [
+        'claire.leroy' => ['name' => 'Claire Leroy', 'role' => User::ROLE_MANAGER],
+        'alice.martin' => ['name' => 'Alice Martin', 'role' => User::ROLE_COMMERCIAL],
+        'bob.durand' => ['name' => 'Bob Durand', 'role' => User::ROLE_COMMERCIAL],
+        'david.moreau' => ['name' => 'David Moreau', 'role' => User::ROLE_COMMERCIAL],
     ];
 
     public function authenticate(string $username, string $password): ?array
@@ -16,6 +20,6 @@ class FakeLdapAuthenticator implements LdapAuthenticatorInterface
             return null;
         }
 
-        return ['username' => $username] + self::USERS[$username];
+        return ['username' => $username, 'email' => $username.'@corp.local'] + self::USERS[$username];
     }
 }

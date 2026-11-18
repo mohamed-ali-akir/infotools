@@ -2,74 +2,128 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Appointment;
 use App\Models\AuditLog;
 use App\Models\Client;
+use App\Models\Purchase;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use LogicException;
 use Tests\TestCase;
 
-/** Journalisation : les actions sensibles produisent des entrées d'audit en BDD. */
+/**
+ * Journalisation : chaque INSERT/UPDATE/DELETE sur une table critique produit une ligne
+ * user_id / table_name / row_id / action / changed (avant → après) / created_at.
+ */
 class AuditLogTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_successful_and_failed_logins_are_logged(): void
-    {
-        $this->postJson('/api/login', ['username' => 'alice.martin', 'password' => 'mauvais']);
-        $this->postJson('/api/login', ['username' => 'alice.martin', 'password' => 'password']);
+    private User $user;
 
-        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.failed']);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.login']);
+    private Client $client;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->user = User::factory()->create();
+        $this->client = Client::factory()->create(['user_id' => $this->user->id, 'name' => 'Ancien nom']);
+        Sanctum::actingAs($this->user);
     }
 
-    public function test_failed_login_log_never_contains_the_password(): void
+    public function test_successful_and_failed_logins_are_logged_without_password(): void
     {
         $this->postJson('/api/login', ['username' => 'alice.martin', 'password' => 'secret-tres-long']);
+        $this->postJson('/api/login', ['username' => 'alice.martin', 'password' => 'password']);
 
+        $failed = AuditLog::firstWhere('action', 'LOGIN_FAILED');
+        $this->assertSame(['username' => 'alice.martin'], $failed->changed);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'LOGIN', 'user_id' => User::firstWhere('username', 'alice.martin')->id]);
         $this->assertStringNotContainsString('secret-tres-long', AuditLog::all()->toJson());
     }
 
-    public function test_client_update_is_logged_with_user_entity_and_ip(): void
+    public function test_insert_is_logged_with_new_values(): void
     {
-        $user = User::factory()->create();
-        $client = Client::factory()->create(['user_id' => $user->id]);
-        Sanctum::actingAs($user);
-
-        $this->putJson("/api/clients/{$client->id}", ['name' => 'Nouveau nom'])->assertOk();
-
-        $this->assertDatabaseHas('audit_logs', [
-            'action' => 'client.updated',
-            'user_id' => $user->id,
-            'entity_type' => 'Client',
-            'entity_id' => $client->id,
-        ]);
-        $this->assertNotNull(AuditLog::where('action', 'client.updated')->first()->ip);
-    }
-
-    public function test_appointment_creation_is_logged(): void
-    {
-        $user = User::factory()->create();
-        $client = Client::factory()->create(['user_id' => $user->id]);
-        Sanctum::actingAs($user);
-
-        $this->postJson('/api/appointments', [
-            'client_id' => $client->id,
+        $id = $this->postJson('/api/appointments', [
+            'client_id' => $this->client->id,
             'starts_at' => now()->addDay()->toDateTimeString(),
             'subject' => 'Suivi',
-        ])->assertCreated();
+        ])->assertCreated()->json('id');
 
-        $this->assertDatabaseHas('audit_logs', ['action' => 'appointment.created', 'user_id' => $user->id]);
+        $log = AuditLog::where(['table_name' => 'appointments', 'row_id' => $id])->sole();
+        $this->assertSame('INSERT', $log->action);
+        $this->assertSame($this->user->id, $log->user_id);
+        $this->assertSame('Suivi', $log->changed['after']['subject']);
+        $this->assertNotNull($log->ip);
+        $this->assertNotNull($log->created_at);
     }
 
-    public function test_forbidden_update_does_not_log_a_modification(): void
+    public function test_update_is_logged_with_before_and_after(): void
     {
-        $alice = User::factory()->create();
-        $bobClient = Client::factory()->create();
-        Sanctum::actingAs($alice);
+        $this->putJson("/api/clients/{$this->client->id}", ['name' => 'Nouveau nom'])->assertOk();
 
-        $this->putJson("/api/clients/{$bobClient->id}", ['name' => 'X'])->assertForbidden();
+        $log = AuditLog::where(['table_name' => 'clients', 'action' => 'UPDATE'])->sole();
+        $this->assertSame($this->client->id, $log->row_id);
+        $this->assertSame(['before' => ['name' => 'Ancien nom'], 'after' => ['name' => 'Nouveau nom']], $log->changed);
+    }
 
-        $this->assertDatabaseMissing('audit_logs', ['action' => 'client.updated']);
+    public function test_update_without_real_change_is_not_logged(): void
+    {
+        $this->putJson("/api/clients/{$this->client->id}", ['name' => 'Ancien nom'])->assertOk();
+
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'UPDATE']);
+    }
+
+    public function test_client_delete_logs_the_cascade(): void
+    {
+        $rdv = Appointment::factory()->create(['user_id' => $this->user->id, 'client_id' => $this->client->id]);
+        $purchase = Purchase::factory()->create(['client_id' => $this->client->id]);
+
+        $this->deleteJson("/api/clients/{$this->client->id}")->assertNoContent();
+
+        foreach (['clients' => $this->client->id, 'appointments' => $rdv->id, 'purchases' => $purchase->id] as $table => $id) {
+            $log = AuditLog::where(['action' => 'DELETE', 'table_name' => $table, 'row_id' => $id])->sole();
+            $this->assertArrayHasKey('before', $log->changed);
+        }
+        $this->assertSame('Ancien nom', AuditLog::where(['action' => 'DELETE', 'table_name' => 'clients'])->sole()->changed['before']['name']);
+    }
+
+    public function test_forbidden_actions_are_not_logged(): void
+    {
+        $other = Client::factory()->create();
+        $count = AuditLog::count();
+
+        $this->putJson("/api/clients/{$other->id}", ['name' => 'X'])->assertForbidden();
+        $this->deleteJson("/api/clients/{$other->id}")->assertForbidden();
+
+        $this->assertSame($count, AuditLog::count());
+    }
+
+    public function test_hidden_fields_are_never_logged(): void
+    {
+        $user = User::factory()->create(['password' => 'secret-user-pw']);
+
+        app(AuditLogger::class)->deleted($user);
+        $log = AuditLog::latest('id')->first();
+
+        $this->assertArrayNotHasKey('password', $log->changed['before']);
+        $this->assertArrayNotHasKey('remember_token', $log->changed['before']);
+        $this->assertArrayHasKey('email', $log->changed['before']);
+    }
+
+    public function test_audit_log_is_read_only(): void
+    {
+        $log = AuditLog::first();
+
+        $this->expectException(LogicException::class);
+        $log->update(['action' => 'FALSIFIE']);
+    }
+
+    public function test_audit_log_cannot_be_deleted(): void
+    {
+        $this->expectException(LogicException::class);
+        AuditLog::first()->delete();
     }
 }

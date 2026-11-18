@@ -16,6 +16,7 @@ class ClientFactory extends Factory
             'phone' => '0612345678',
             'company' => fake()->company(),
             'address' => fake()->streetAddress(),
+            'status' => fake()->randomElement(['prospect', 'client']),
         ];
     }
 }

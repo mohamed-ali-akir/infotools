@@ -59,6 +59,6 @@ class AuthTest extends TestCase
         $this->withToken($token)->postJson('/api/logout')->assertOk();
 
         $this->assertDatabaseCount('personal_access_tokens', 0);
-        $this->assertTrue(AuditLog::where('action', 'auth.logout')->exists());
+        $this->assertTrue(AuditLog::where('action', 'LOGOUT')->exists());
     }
 }

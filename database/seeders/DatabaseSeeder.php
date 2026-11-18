@@ -7,28 +7,64 @@ use App\Models\Client;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\User;
+use App\Services\Ldap\FakeLdapAuthenticator;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Auth;
 
+/**
+ * Jeu d'essai multi-commerciaux : les comptes sont ceux de l'annuaire simulé
+ * (mot de passe "password" quand LDAP_FAKE=true).
+ */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
         $products = Product::factory()->count(8)->create();
 
-        foreach (['alice.martin' => 'Alice Martin', 'bob.durand' => 'Bob Durand'] as $username => $name) {
+        foreach (FakeLdapAuthenticator::USERS as $username => $data) {
             $user = User::factory()->create([
                 'username' => $username,
-                'name' => $name,
+                'name' => $data['name'],
                 'email' => $username.'@corp.local',
+                'role' => $data['role'],
             ]);
 
-            Client::factory()->count(3)->create(['user_id' => $user->id])->each(function (Client $client) use ($user, $products) {
-                Appointment::factory()->count(2)->create(['user_id' => $user->id, 'client_id' => $client->id]);
-                Purchase::factory()->count(3)->create([
-                    'client_id' => $client->id,
-                    'product_id' => $products->random()->id,
-                ]);
-            });
+            if ($user->isManager()) {
+                continue; // le responsable n'a pas de portefeuille propre
+            }
+
+            // 2 prospects (RDV de découverte) + 3 clients (RDV passés/futurs et achats)
+            Client::factory()->count(2)->create(['user_id' => $user->id, 'status' => 'prospect'])
+                ->each(fn (Client $c) => Appointment::factory()->create(['user_id' => $user->id, 'client_id' => $c->id, 'subject' => 'Découverte des besoins']));
+
+            Client::factory()->count(3)->create(['user_id' => $user->id, 'status' => 'client'])
+                ->each(function (Client $c) use ($user, $products) {
+                    Appointment::factory()->create(['user_id' => $user->id, 'client_id' => $c->id, 'starts_at' => now()->subDays(rand(5, 60))]);
+                    Appointment::factory()->create(['user_id' => $user->id, 'client_id' => $c->id]);
+
+                    foreach ($products->random(3) as $product) {
+                        Purchase::factory()->create(['client_id' => $c->id, 'product_id' => $product->id, 'unit_price' => $product->price]);
+                    }
+                });
         }
+
+        $this->simulateActivity();
+    }
+
+    /** Quelques actions « réelles » pour alimenter les requêtes d'analyse de l'audit. */
+    private function simulateActivity(): void
+    {
+        $alice = User::firstWhere('username', 'alice.martin');
+        Auth::setUser($alice);
+        $rdv = $alice->appointments()->where('starts_at', '>', now())->first();
+        foreach (['10:00', '14:30', '16:00'] as $hour) { // RDV déplacé 3 fois dans la semaine
+            $rdv->update(['starts_at' => $rdv->starts_at->setTimeFromTimeString($hour)]);
+        }
+
+        $bob = User::firstWhere('username', 'bob.durand');
+        Auth::setUser($bob);
+        $bob->clients()->where('status', 'prospect')->first()->delete(); // supprime aussi son RDV
+
+        Auth::forgetUser();
     }
 }
