@@ -27,48 +27,48 @@ class ValidationTest extends TestCase
 
     public function test_login_requires_fields(): void
     {
-        $this->postJson('/api/login', [])->assertStatus(422)->assertJsonValidationErrors(['username', 'password']);
+        $this->postJson('/api/v1/login', [])->assertStatus(422)->assertJsonValidationErrors(['username', 'password']);
     }
 
     public function test_login_rejects_sql_injection_in_username(): void
     {
-        $this->postJson('/api/login', ['username' => "' OR 1=1 --", 'password' => 'x'])
+        $this->postJson('/api/v1/login', ['username' => "' OR 1=1 --", 'password' => 'x'])
             ->assertStatus(422)->assertJsonValidationErrors('username');
     }
 
     public function test_login_rejects_ldap_injection_in_username(): void
     {
-        $this->postJson('/api/login', ['username' => '*)(uid=*))(|(uid=*', 'password' => 'x'])
+        $this->postJson('/api/v1/login', ['username' => '*)(uid=*))(|(uid=*', 'password' => 'x'])
             ->assertStatus(422)->assertJsonValidationErrors('username');
     }
 
     public function test_client_update_rejects_xss_payload(): void
     {
-        $this->putJson("/api/clients/{$this->client->id}", ['name' => '<script>alert(1)</script>'])
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['name' => '<script>alert(1)</script>'])
             ->assertStatus(422)->assertJsonValidationErrors('name');
 
-        $this->putJson("/api/clients/{$this->client->id}", ['company' => '<img src=x onerror=alert(1)>'])
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['company' => '<img src=x onerror=alert(1)>'])
             ->assertStatus(422)->assertJsonValidationErrors('company');
     }
 
     public function test_client_update_rejects_invalid_email_and_phone(): void
     {
-        $this->putJson("/api/clients/{$this->client->id}", ['email' => 'pas-un-email', 'phone' => 'abc'])
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['email' => 'pas-un-email', 'phone' => 'abc'])
             ->assertStatus(422)->assertJsonValidationErrors(['email', 'phone']);
     }
 
     public function test_client_update_accepts_valid_data(): void
     {
-        $this->putJson("/api/clients/{$this->client->id}", ['name' => "Jean O'Brien", 'phone' => '+33 6 12 34 56 78'])
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['name' => "Jean O'Brien", 'phone' => '+33 6 12 34 56 78'])
             ->assertOk()->assertJsonPath('name', "Jean O'Brien");
     }
 
     public function test_appointment_validation_rules(): void
     {
-        $this->postJson('/api/appointments', [])->assertStatus(422)
+        $this->postJson('/api/v1/appointments', [])->assertStatus(422)
             ->assertJsonValidationErrors(['client_id', 'starts_at', 'subject']);
 
-        $this->postJson('/api/appointments', [
+        $this->postJson('/api/v1/appointments', [
             'client_id' => $this->client->id,
             'starts_at' => now()->subDay()->toDateTimeString(),
             'subject' => '<script>x</script>',
@@ -77,7 +77,7 @@ class ValidationTest extends TestCase
 
     public function test_appointment_can_be_created_with_valid_data(): void
     {
-        $this->postJson('/api/appointments', [
+        $this->postJson('/api/v1/appointments', [
             'client_id' => $this->client->id,
             'starts_at' => now()->addDays(2)->toDateTimeString(),
             'subject' => 'Présentation de la gamme',

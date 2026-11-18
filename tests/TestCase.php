@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
  * Classe parente de tous les tests. Comment lire un test :
  *  - chaque méthode test_xxx() est un test indépendant, lancé par « php artisan test » ;
  *  - tests/Unit    : on teste une classe seule (rapide, sans HTTP) ;
- *  - tests/Feature : on simule de vraies requêtes HTTP ($this->getJson('/api/...'), $this->post(...))
+ *  - tests/Feature : on simule de vraies requêtes HTTP ($this->getJson('/api/v1/...'), $this->post(...))
  *    et on vérifie la réponse (assertOk = 200, assertForbidden = 403, assertStatus(422)...)
  *    et l'état de la base (assertDatabaseHas, assertModelMissing...).
  *  - « use RefreshDatabase » : base SQLite en mémoire, vidée entre chaque test ;
