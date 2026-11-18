@@ -1,28 +1,32 @@
 Test d'intégration contre un Active Directory réel (Samba 4.19 AD DC, domaine corp.local)
-Date : 2026-11-18T15:39:33+00:00
+Comptes : alice.martin (Commerciaux), claire.leroy (Responsables), dev.durand (Developpeurs),
+          bruno.petit (Equipe Lyon, elle-même membre de Commerciaux : groupe imbriqué)
+Date : 2026-11-18T15:52:47+00:00
 
 === 1) LDAPS (ldaps://vm.corp.local:636, LDAP_CA_CERT = autorité du DC) ===
 
    PASS  Tests\Feature\LdapIntegrationTest
-  ✓ commercial is authenticated with directory data                      0.13s  
+  ✓ commercial is authenticated with directory data                      0.14s  
   ✓ manager gets manager role                                            0.03s  
   ✓ wrong password and other groups are refused                          0.05s  
+  ✓ member of a nested group is a commercial                             0.03s  
   ✓ full api login against the real directory                            0.05s  
 
-  Tests:    4 passed (12 assertions)
-  Duration: 0.33s
+  Tests:    5 passed (13 assertions)
+  Duration: 0.38s
 
 
 === 2) STARTTLS (ldap://vm.corp.local:389 + LDAP_TLS=true) ===
 
    PASS  Tests\Feature\LdapIntegrationTest
-  ✓ commercial is authenticated with directory data                      0.15s  
-  ✓ manager gets manager role                                            0.02s  
-  ✓ wrong password and other groups are refused                          0.04s  
-  ✓ full api login against the real directory                            0.04s  
+  ✓ commercial is authenticated with directory data                      0.20s  
+  ✓ manager gets manager role                                            0.03s  
+  ✓ wrong password and other groups are refused                          0.05s  
+  ✓ member of a nested group is a commercial                             0.03s  
+  ✓ full api login against the real directory                            0.05s  
 
-  Tests:    4 passed (12 assertions)
-  Duration: 0.35s
+  Tests:    5 passed (13 assertions)
+  Duration: 0.45s
 
 
 === 3) ldap:// sans chiffrement ===

@@ -21,6 +21,11 @@ samba-tool user create dev.durand 'Dev#2026Pass' --given-name=Dev --surname=Dura
 samba-tool group addmembers Commerciaux alice.martin
 samba-tool group addmembers Responsables claire.leroy
 samba-tool group addmembers Developpeurs dev.durand
+# groupe imbriqué : « Equipe Lyon » est membre de « Commerciaux »
+samba-tool group add "Equipe Lyon"
+samba-tool user create bruno.petit 'Bruno#2026Pass' --given-name=Bruno --surname=Petit
+samba-tool group addmembers "Equipe Lyon" bruno.petit
+samba-tool group addmembers Commerciaux "Equipe Lyon"
 
 # Le certificat du DC est émis pour <nom-machine>.corp.local par l'autorité ci-dessous
 echo "127.0.0.1 $(hostname).corp.local" >> /etc/hosts
@@ -28,4 +33,5 @@ echo "Autorité de certification : /var/lib/samba/private/tls/ca.pem"
 echo "Test : LDAP_TEST_HOST=ldaps://$(hostname).corp.local:636 LDAP_TEST_BASE_DN='DC=corp,DC=local' LDAP_TEST_DOMAIN=corp.local \\"
 echo "       LDAP_TEST_CA_CERT=/var/lib/samba/private/tls/ca.pem LDAP_TEST_COMMERCIAL='alice.martin:Alice#2026Pass' \\"
 echo "       LDAP_TEST_MANAGER='claire.leroy:Claire#2026Pass' LDAP_TEST_OTHER='dev.durand:Dev#2026Pass' \\"
+echo "       LDAP_TEST_NESTED='bruno.petit:Bruno#2026Pass' \\"
 echo "       php artisan test --filter=LdapIntegrationTest"

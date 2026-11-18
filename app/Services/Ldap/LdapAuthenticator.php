@@ -51,15 +51,21 @@ class LdapAuthenticator implements LdapAuthenticatorInterface
         $filter = '(sAMAccountName='.ldap_escape($username, '', LDAP_ESCAPE_FILTER).')';
         $search = @ldap_search($conn, config('ldap.base_dn'), $filter, ['displayName', 'mail', 'memberOf', 'sAMAccountName']);
         $entries = $search ? ldap_get_entries($conn, $search) : ['count' => 0];
-        ldap_unbind($conn);
 
         if ($entries['count'] !== 1) {
+            ldap_unbind($conn);
+
             return null;
         }
 
         // Les attributs LDAP arrivent en minuscules et sous forme de tableaux : [0] = 1re valeur
         $entry = $entries[0];
-        $role = self::roleFromGroups($entry['memberof'] ?? []);
+        // Groupes directs ET imbriqués (ex. « Équipe Lyon » membre de « Commerciaux ») ;
+        // si l'annuaire ne sait pas faire la recherche récursive, on garde memberOf (groupes directs).
+        $groups = $this->nestedGroups($conn, $entry['dn']) ?: ($entry['memberof'] ?? []);
+        ldap_unbind($conn);
+
+        $role = self::roleFromGroups($groups);
         if (! $role) {
             return null; // l'utilisateur existe mais n'est ni commercial ni responsable
         }
@@ -70,6 +76,30 @@ class LdapAuthenticator implements LdapAuthenticatorInterface
             'email' => $entry['mail'][0] ?? null,
             'role' => $role,
         ];
+    }
+
+    /**
+     * DN de tous les groupes dont l'utilisateur est membre, directement ou via des sous-groupes.
+     * Utilise la règle Active Directory LDAP_MATCHING_RULE_IN_CHAIN (OID 1.2.840.113556.1.4.1941),
+     * qui parcourt les groupes imbriqués côté serveur, en une seule requête.
+     *
+     * @return list<string> liste vide si la recherche échoue
+     */
+    private function nestedGroups($conn, string $userDn): array
+    {
+        $filter = '(&(objectClass=group)(member:1.2.840.113556.1.4.1941:='.ldap_escape($userDn, '', LDAP_ESCAPE_FILTER).'))';
+        $search = @ldap_search($conn, config('ldap.base_dn'), $filter, ['cn']);
+        if (! $search) {
+            return [];
+        }
+
+        $entries = ldap_get_entries($conn, $search);
+        $dns = [];
+        for ($i = 0; $i < $entries['count']; $i++) {
+            $dns[] = $entries[$i]['dn'];
+        }
+
+        return $dns;
     }
 
     /**
