@@ -19,6 +19,16 @@ use Illuminate\View\View;
  */
 class AppointmentController extends Controller
 {
+    /** GET /rendez-vous → historique des RDV passés, 20 par page */
+    public function index(Request $request): View
+    {
+        $appointments = Appointment::visibleTo($request->user())->past()
+            ->with(['client:id,name,company', 'user:id,name'])
+            ->paginate(20);
+
+        return view('appointments.index', ['appointments' => $appointments]);
+    }
+
     /** GET /rendez-vous/create?client_id=… → formulaire (client présélectionné si fourni) */
     public function create(Request $request): View
     {

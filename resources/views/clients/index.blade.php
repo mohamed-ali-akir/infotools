@@ -7,7 +7,21 @@
 <div class="actions"><h1 style="flex:1">{{ $manager ? 'Clients et prospects' : 'Mes clients et prospects' }}</h1>
     <a class="btn" href="{{ route('clients.create') }}">Nouveau client</a></div>
 <div class="card">
-    <table>
+    {{-- Formulaire GET : les critères apparaissent dans l'URL (?q=...&status=...), la page reste partageable --}}
+    <form method="GET" action="{{ route('clients.index') }}" class="filters">
+        <input name="q" value="{{ request('q') }}" placeholder="Rechercher (nom, société, email)" aria-label="Rechercher">
+        <select name="status" aria-label="Statut">
+            <option value="">Tous les statuts</option>
+            @foreach (\App\Models\Client::STATUSES as $s)
+                <option value="{{ $s }}" @selected(request('status') === $s)>{{ $s }}</option>
+            @endforeach
+        </select>
+        <button class="btn">Filtrer</button>
+        @if (request()->filled('q') || request()->filled('status'))
+            <a href="{{ route('clients.index') }}">Effacer</a>
+        @endif
+    </form>
+    <div class="table-wrap"><table>
         <tr><th>Nom</th><th>Société</th><th>Email</th><th>Statut</th>@if($manager)<th>Commercial</th>@endif<th></th></tr>
         @forelse ($clients as $c)
             <tr><td>{{ $c->name }}</td><td>{{ $c->company }}</td><td>{{ $c->email }}</td><td>{{ $c->status }}</td>
@@ -21,9 +35,9 @@
                     </form>
                 </div></td></tr>
         @empty
-            <tr><td colspan="6">Aucun client.</td></tr>
+            <tr><td colspan="6">Aucun client ne correspond.</td></tr>
         @endforelse
-    </table>
+    </table></div>
     {{ $clients->links() }}
 </div>
 @endsection

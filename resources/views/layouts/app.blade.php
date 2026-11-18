@@ -24,6 +24,11 @@
         .btn{display:inline-block;background:#1f3a5f;color:#fff;padding:.35rem .8rem;border-radius:4px;text-decoration:none;border:0}
         .actions{display:flex;gap:.5rem;align-items:center} .actions form{margin:0}
         label{display:block;margin:.6rem 0} input,select,textarea{width:100%;padding:.4rem;box-sizing:border-box}
+        .table-wrap{overflow-x:auto} /* sur téléphone, le tableau défile au lieu de déborder */
+        .filters{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.8rem}
+        .filters input,.filters select{width:auto;flex:1;min-width:140px}
+        .pagination{display:flex;gap:1rem;justify-content:center;margin-top:1rem;color:#666}
+        @media (max-width:640px){nav{flex-wrap:wrap;gap:.6rem} nav .sp{display:none} main{margin-top:1rem}}
     </style>
 </head>
 <body>
@@ -33,6 +38,7 @@
         <strong>CRM</strong>
         <a href="{{ route('dashboard') }}">Accueil</a>
         <a href="{{ route('clients.index') }}">{{ auth()->user()->isManager() ? 'Clients' : 'Mes clients' }}</a>
+        <a href="{{ route('appointments.index') }}">Historique</a>
         <a href="{{ route('products') }}">Produits</a>
         <span class="sp"></span>
         <span>{{ auth()->user()->name }} ({{ auth()->user()->role }})</span>
