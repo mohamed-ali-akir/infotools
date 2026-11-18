@@ -1,13 +1,13 @@
 
    PASS  Tests\Feature\Api\ApiErrorsTest
   ✓ missing token returns french 401                                     0.15s  
-  ✓ forbidden and not found are in french                                0.06s  
+  ✓ forbidden and not found are in french                                0.05s  
   ✓ validation errors are in french                                      0.02s  
 
    PASS  Tests\Feature\Api\AuditLogTest
-  ✓ successful and failed logins are logged without password             0.03s  
+  ✓ successful and failed logins are logged without password             0.02s  
   ✓ insert is logged with new values                                     0.02s  
-  ✓ update is logged with before and after                               0.01s  
+  ✓ update is logged with before and after                               0.02s  
   ✓ update without real change is not logged                             0.01s  
   ✓ client delete logs the cascade                                       0.02s  
   ✓ forbidden actions are not logged                                     0.02s  
@@ -16,9 +16,9 @@
   ✓ audit log cannot be deleted                                          0.01s  
 
    PASS  Tests\Feature\Api\IdorTest
-  ✓ cannot read another commercials client                               0.02s  
+  ✓ cannot read another commercials client                               0.03s  
   ✓ cannot update another commercials client                             0.02s  
-  ✓ cannot read purchases of another commercials client                  0.01s  
+  ✓ cannot read purchases of another commercials client                  0.02s  
   ✓ cannot read or update another commercials appointment                0.02s  
   ✓ cannot delete another commercials client or appointment              0.02s  
   ✓ commercial cannot assign a client to someone else                    0.02s  
@@ -36,24 +36,24 @@
 
    PASS  Tests\Feature\Api\ThrottlingTest
   ✓ login is throttled after 5 attempts                                  0.02s  
-  ✓ authenticated api is throttled after 60 requests per minute          0.08s  
+  ✓ authenticated api is throttled after 60 requests per minute          0.09s  
 
    PASS  Tests\Feature\Api\ValidationTest
-  ✓ login requires fields                                                0.01s  
+  ✓ login requires fields                                                0.02s  
   ✓ login rejects sql injection in username                              0.02s  
   ✓ login rejects ldap injection in username                             0.01s  
-  ✓ client update rejects xss payload                                    0.01s  
+  ✓ client update rejects xss payload                                    0.02s  
   ✓ client update rejects invalid email and phone                        0.01s  
   ✓ client update accepts valid data                                     0.01s  
   ✓ appointment validation rules                                         0.01s  
   ✓ appointment can be created with valid data                           0.01s  
 
    PASS  Tests\Feature\AuditQueriesTest
-  ✓ analysis queries on seeded data                                      0.07s  
+  ✓ analysis queries on seeded data                                      0.08s  
   ✓ seeded users match the fake directory                                0.07s  
   ✓ audit logs can be exported to csv                                    0.08s  
-  ✓ analysis command prints both reports                                 0.09s  
+  ✓ analysis command prints both reports                                 0.11s  
 
   Tests:    41 passed (200 assertions)
-  Duration: 1.23s
+  Duration: 1.34s
 

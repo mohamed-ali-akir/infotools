@@ -9,6 +9,7 @@ Configuration : balise `<source>` de `phpunit.xml`. Commande : `composer test:co
 |--------|---------|
 | Contrôleurs API | `Api\AuthController`, `Api\ClientController`, `Api\AppointmentController`, `Api\ProductController` |
 | Ressources API (format JSON) | `UserResource`, `ClientResource`, `AppointmentResource`, `ProductResource`, `PurchaseResource` |
+| Ressources API (format JSON) | `UserResource`, `ClientResource`, `AppointmentResource`, `ProductResource`, `PurchaseResource` |
 | Validation (FormRequests) | `LoginRequest`, `StoreClientRequest`, `UpdateClientRequest`, `StoreAppointmentRequest`, `UpdateAppointmentRequest` |
 | Autorisation (Policies) | `ClientPolicy`, `AppointmentPolicy` |
 | Services métiers | `AuditLogger`, `CommercialAuthService`, `Ldap\FakeLdapAuthenticator` |

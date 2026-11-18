@@ -13,13 +13,15 @@ Dans les captures, l'élément sur lequel cliquer est **entouré en rouge**.
 3. [Ajouter un rendez-vous](#3-ajouter-un-rendez-vous)
 4. [Modifier un rendez-vous](#4-modifier-un-rendez-vous)
 5. [Supprimer un rendez-vous](#5-supprimer-un-rendez-vous)
-6. [Consulter ses clients et prospects](#6-consulter-ses-clients-et-prospects)
+5 bis. [Consulter l'historique des rendez-vous](#5-bis-consulter-lhistorique-des-rendez-vous)
+6. [Consulter et rechercher ses clients et prospects](#6-consulter-et-rechercher-ses-clients-et-prospects)
 7. [Ajouter un client ou un prospect](#7-ajouter-un-client-ou-un-prospect)
 8. [Modifier un client (transformer un prospect en client)](#8-modifier-un-client-transformer-un-prospect-en-client)
 9. [Supprimer un client, prendre un RDV depuis la liste](#9-supprimer-un-client-prendre-un-rdv-depuis-la-liste)
 10. [Consulter les achats d'un client](#10-consulter-les-achats-dun-client)
 11. [Consulter le catalogue des produits](#11-consulter-le-catalogue-des-produits)
 12. [Se déconnecter](#12-se-déconnecter)
+12 bis. [Utiliser le CRM sur téléphone](#12-bis-utiliser-le-crm-sur-téléphone)
 13. [Fonctions du responsable](#13-fonctions-du-responsable)
 14. [Messages d'erreur et solutions](#14-messages-derreur-et-solutions)
 
@@ -65,6 +67,7 @@ Le menu en haut permet d'aller partout :
 |---|---|
 | **Accueil** | tes prochains rendez-vous |
 | **Mes clients** | tes clients et prospects |
+| **Historique** | tes rendez-vous passés |
 | **Produits** | le catalogue InfoTools |
 | **Déconnexion** | quitter le CRM |
 
@@ -114,13 +117,25 @@ Le message **« Rendez-vous créé. »** confirme l'enregistrement, et le RDV ap
 
 ---
 
-## 6. Consulter ses clients et prospects
+## 5 bis. Consulter l'historique des rendez-vous
+
+Clique sur **Historique** dans le menu. Tu vois tes rendez-vous **passés**, du plus récent au plus ancien, avec leurs notes. Les pages se suivent avec **« Précédent »** et **« Suivant »**, 20 rendez-vous par page.
+
+![Historique des rendez-vous](images/22-historique.png)
+
+---
+
+## 6. Consulter et rechercher ses clients et prospects
 
 Clique sur **Mes clients** dans le menu. La liste affiche le nom, la société, l'email et le **statut** de chaque contact :
 - **prospect** : un futur client, qui n'a encore rien acheté ;
 - **client** : un client actif.
 
 ![Liste des clients](images/08-liste-clients.png)
+
+**Rechercher :** en haut de la liste, tape une partie du nom, de la société ou de l'email, choisis éventuellement un statut (*prospect* ou *client*), puis clique sur **Filtrer**. Le lien **Effacer** réaffiche toute la liste.
+
+![Rechercher un client](images/21-recherche-clients.png)
 
 Les liens de chaque ligne :
 
@@ -206,11 +221,19 @@ Clique sur **Déconnexion** en haut à droite. Pense à te déconnecter sur un o
 
 ---
 
+## 12 bis. Utiliser le CRM sur téléphone
+
+Le CRM s'utilise aussi depuis le navigateur d'un téléphone. Le menu passe sur deux lignes, et les tableaux larges défilent horizontalement avec le doigt.
+
+<img src="images/23-telephone.png" alt="Le CRM sur téléphone" width="300">
+
+---
+
 ## 13. Fonctions du responsable
 
 Le responsable se connecte de la même façon (point 1). Son compte doit faire partie du groupe AD des responsables.
 
-**Accueil :** il voit les prochains rendez-vous de **toute l'équipe**, avec une colonne **Commercial** en plus. Il peut les modifier ou les supprimer.
+**Accueil et historique :** il voit les rendez-vous de **toute l'équipe**, avec une colonne **Commercial** en plus. Il peut les modifier ou les supprimer.
 
 ![Accueil du responsable](images/18-accueil-responsable.png)
 

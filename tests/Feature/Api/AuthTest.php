@@ -65,4 +65,16 @@ class AuthTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 0);
         $this->assertTrue(AuditLog::where('action', 'LOGOUT')->exists());
     }
+
+    public function test_api_token_expires_after_a_working_day(): void
+    {
+        $token = $this->postJson('/api/v1/login', ['username' => 'alice.martin', 'password' => 'password'])->json('token');
+
+        $this->withToken($token)->getJson('/api/v1/me')->assertOk();
+
+        $this->travel(8)->hours();
+        $this->travel(1)->minutes();
+        $this->app['auth']->forgetGuards(); // nouvelle requête : l'utilisateur n'est plus mémorisé
+        $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
+    }
 }

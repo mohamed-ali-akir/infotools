@@ -28,12 +28,13 @@ app/
     Controllers/Api/      contrôleurs qui renvoient du JSON (application mobile)
     Controllers/Web/      contrôleurs qui renvoient des pages HTML (portail)
     Requests/             règles de validation des formulaires
+    Resources/            format JSON renvoyé par l'API (champs exposés)
   Policies/               droits d'accès (qui peut voir / modifier / supprimer quoi)
   Services/               logique métier : connexion AD, journal d'audit
   Providers/AppServiceProvider.php   réglages au démarrage (AD réel ou simulé, limites de débit)
 routes/
   web.php                 URL du portail → contrôleur
-  api.php                 URL de l'API (/api/...) → contrôleur
+  api.php                 URL de l'API (/api/v1/...) → contrôleur
   console.php             commandes « php artisan ... » perso (export de l'audit)
 resources/views/          pages HTML (Blade)
 database/
@@ -66,13 +67,13 @@ Le reste (`vendor/`, `storage/`, `bootstrap/cache`…) est géré par Laravel : 
 
    Si une règle échoue, Alice revient au formulaire avec les erreurs, et le contrôleur n'est **jamais** exécuté.
 5. **Le contrôleur** — `app/Http/Controllers/Web/AppointmentController.php`, méthode `store()`
-   Il crée le RDV avec `$client->appointments()->create(...)`.
+   Il appelle `$client->scheduleAppointment(...)` (`app/Models/Client.php`), qui crée le RDV et l'attribue au commercial du client. La règle métier est dans le modèle, partagée avec l'API.
 6. **Le modèle et l'audit** — `app/Models/Appointment.php` et `app/Models/Concerns/Auditable.php`
    Eloquent fait l'`INSERT` en base. Le trait `Auditable` écrit automatiquement une ligne `INSERT` dans `audit_logs`, avec l'utilisateur, la date et les valeurs.
 7. **La réponse**
    Le contrôleur redirige vers `/dashboard` avec le message « Rendez-vous créé. ». La vue `resources/views/dashboard.blade.php` affiche la liste à jour.
 
-**Même chose via l'API (application mobile) :** `POST /api/appointments` avec un jeton.
+**Même chose via l'API (application mobile) :** `POST /api/v1/appointments` avec un jeton.
 
 | Étape | Portail web | API |
 |---|---|---|
@@ -80,7 +81,7 @@ Le reste (`vendor/`, `storage/`, `bootstrap/cache`…) est géré par Laravel : 
 | Middleware | `auth` (session) | `auth:sanctum` (jeton) + `throttle:api` |
 | FormRequest | `StoreAppointmentRequest` | **le même** |
 | Contrôleur | `Web\AppointmentController` | `Api\AppointmentController` |
-| Réponse | redirection vers une page | JSON + code 201 |
+| Réponse | redirection vers une page | JSON (`AppointmentResource`) + code 201 |
 
 Validation, droits et audit sont **partagés** entre le web et l'API : ils sont écrits une seule fois.
 
@@ -119,6 +120,7 @@ Validation, droits et audit sont **partagés** entre le web et l'API : ils sont 
 | **Policy** | règles de droits ; `Gate::authorize()` renvoie 403 si refusé |
 | **Route model binding** | `{client}` dans l'URL donne directement l'objet `Client` au contrôleur (404 s'il n'existe pas) |
 | **Scope** | filtre réutilisable sur un modèle, ex. `Client::visibleTo($user)` |
+| **Ressource API** | classe qui choisit les champs renvoyés en JSON (`app/Http/Resources`) |
 | **Trait** | bout de code partagé entre classes (`use Auditable;`) |
 | **Relation** | lien entre modèles : `hasMany` (un → plusieurs), `belongsTo` (appartient à) |
 | **Blade** | moteur de templates : `{{ $x }}` affiche en échappant le HTML (anti-XSS) |
@@ -137,7 +139,7 @@ php artisan migrate:fresh --seed   # recrée la base avec le jeu d'essai
 ```
 
 ```bash
-php artisan test                   # lance les 74 tests
+php artisan test                   # lance les tests (86, + 4 sur AD réel)
 ```
 
 ```bash
@@ -154,6 +156,10 @@ php artisan tinker                 # console PHP pour tester du code (ex. App\Mo
 
 ```bash
 php artisan audit:export           # export CSV du journal d'audit
+```
+
+```bash
+php artisan audit:analyse          # résultats des 2 requêtes d'analyse du journal
 ```
 
 ```bash

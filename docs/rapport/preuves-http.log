@@ -1,5 +1,5 @@
-CAMPAGNE DE TESTS DE SÉCURITÉ – échanges HTTP réels avec l'API (http://127.0.0.1:8130/api/v1)
-Date : 2026-11-18T15:41:25+00:00
+CAMPAGNE DE TESTS DE SÉCURITÉ – échanges HTTP réels avec l'API (http://127.0.0.1:8132/api/v1)
+Date : 2026-11-18T15:47:44+00:00
 Attaquant : alice.martin (commerciale). Cible : données de bob.durand (client 7, RDV 10).
 
 === 1. CONTRÔLE D'ACCÈS / IDOR : attendu 403, données inchangées ===
@@ -40,7 +40,7 @@ Création d'un RDV sur le client de Bob (attendu 422 : client refusé) :
 < X-RateLimit-Remaining: 54
 < {"message":"Le client sélectionné est invalide.","errors":{"client_id":["Le client sélectionné est invalide."]}}
 
-Vérification en base : nom du client de Bob = Emmanuelle Le Fournier
+Vérification en base : nom du client de Bob = Georges Giraud
 
 === 2. VALIDATION SERVEUR : attendu 422 avec messages ===
 > POST /clients   {"name":"<script>alert(1)</script>","email":"pas-un-email","status":"vip"}
@@ -120,18 +120,18 @@ Essai 6
 < X-RateLimit-Limit: 5
 < X-RateLimit-Remaining: 0
 < Retry-After: 60
-< X-RateLimit-Reset: 1795016546
+< X-RateLimit-Reset: 1795016925
 < {"message":"Trop de requêtes : réessayez dans une minute."}
 
 === 5. JOURNALISATION : dernières lignes d'audit (dont les échecs de connexion ci-dessus) ===
-2026-11-18 16:41:22 | user=3 | DELETE | appointments#9 | {"before":{"id":9,"user_id":3,"client_id":6,"starts_at":"2026-11-26 16:00:00","subject":"Découverte des besoins","notes":null}}
-2026-11-18 16:41:22 | user=3 | DELETE | clients#6 | {"before":{"id":6,"user_id":3,"name":"David Diaz","email":"lecomte.alfred@example.org","phone":"0612345678","company":"Godard","address":"39, place Benjamin Vidal","status":"prospect"}}
-2026-11-18 16:41:25 | user=2 | LOGIN | -#- | null
-2026-11-18 16:41:26 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
-2026-11-18 16:41:26 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
-2026-11-18 16:41:26 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
-2026-11-18 16:41:26 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
-2026-11-18 16:41:26 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-11-18 16:47:41 | user=3 | DELETE | appointments#9 | {"before":{"id":9,"user_id":3,"client_id":6,"starts_at":"2026-12-14 12:30:00","subject":"Découverte des besoins","notes":null}}
+2026-11-18 16:47:41 | user=3 | DELETE | clients#6 | {"before":{"id":6,"user_id":3,"name":"Marianne Teixeira","email":"lacombe.joseph@example.org","phone":"0612345678","company":"Guyot","address":"rue Maryse Bonneau","status":"prospect"}}
+2026-11-18 16:47:43 | user=2 | LOGIN | -#- | null
+2026-11-18 16:47:45 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-11-18 16:47:45 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-11-18 16:47:45 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-11-18 16:47:45 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-11-18 16:47:45 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
 
 Aucune ligne UPDATE/DELETE sur le client 7 n'a été écrite par les tentatives refusées :
 0 ligne(s)
@@ -141,7 +141,7 @@ Aucune ligne UPDATE/DELETE sur le client 7 n'a été écrite par les tentatives 
 +----------------+---------+------------------+
 | appointment_id | semaine | nb_modifications |
 +----------------+---------+------------------+
-| 4              | 2026-46 | 3                |
+| 8              | 2026-46 | 3                |
 +----------------+---------+------------------+
 2) Suppressions par utilisateur
 +---------+-------------+-----------------+
