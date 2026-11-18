@@ -20,6 +20,11 @@ class LdapAuthenticator implements LdapAuthenticatorInterface
             return null;
         }
 
+        // Autorité de certification interne : à déclarer AVANT la connexion (option globale, d'où null)
+        if (config('ldap.ca_cert')) {
+            ldap_set_option(null, LDAP_OPT_X_TLS_CACERTFILE, config('ldap.ca_cert'));
+        }
+
         // Le @ devant une fonction masque ses avertissements PHP : on teste le résultat nous-mêmes.
         $conn = @ldap_connect(config('ldap.host'));
         if (! $conn) {

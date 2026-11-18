@@ -14,8 +14,12 @@ return [
     // Groupes AD donnant accès au CRM (nom du CN). Tout autre utilisateur est refusé.
     'commercial_group' => env('LDAP_COMMERCIAL_GROUP', 'Commerciaux'),
     'manager_group' => env('LDAP_MANAGER_GROUP', 'Responsables'),
-    // STARTTLS sur ldap:// ; si la négociation échoue, la connexion est refusée
+    // STARTTLS sur ldap:// ; si la négociation échoue, la connexion est refusée.
+    // Un AD moderne REFUSE l'authentification sans chiffrement : utiliser ldaps:// ou LDAP_TLS=true.
     'use_tls' => (bool) env('LDAP_TLS', false),
+    // Certificat (PEM) de l'autorité qui a signé le certificat du contrôleur de domaine,
+    // nécessaire si elle n'est pas reconnue par le système (AD avec autorité interne).
+    'ca_cert' => env('LDAP_CA_CERT'),
     // DEV uniquement : annuaire simulé (comptes dans FakeLdapAuthenticator, mot de passe "password")
     'fake' => (bool) env('LDAP_FAKE', false),
 ];
