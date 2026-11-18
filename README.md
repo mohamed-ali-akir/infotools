@@ -16,7 +16,7 @@ Application **Laravel** du projet InfoTools (BTS SIO, AP 2e année) :
 | [Rapport d'exécution des tests](docs/rapport-execution.md) | jury | campagne de sécurité, couverture, preuves (`docs/rapport/`) |
 | [Préparation à l'oral](docs/PREPARATION-ORAL.md) | moi | démonstration, questions du jury, limites |
 
-Tout le code est commenté en français.
+Les versions PDF de ces documents sont dans [`docs/pdf/`](docs/pdf/). Tout le code est commenté en français.
 
 ## Fonctionnalités
 
