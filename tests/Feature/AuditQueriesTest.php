@@ -26,7 +26,7 @@ class AuditQueriesTest extends TestCase
     public function test_analysis_queries_on_seeded_data(): void
     {
         $this->seed(DatabaseSeeder::class);
-        [$modifiedTooOften, $deletionsByUser] = array_map(fn ($q) => DB::select($q), $this->queries());
+        [$modifiedTooOften, $deletionsByUser, $deniedByUser] = array_map(fn ($q) => DB::select($q), $this->queries());
 
         // le seeder déplace 3 fois le même RDV d'Alice dans la semaine
         $this->assertCount(1, $modifiedTooOften);
@@ -36,6 +36,11 @@ class AuditQueriesTest extends TestCase
         $this->assertCount(1, $deletionsByUser);
         $this->assertSame('Bob Durand', $deletionsByUser[0]->utilisateur);
         $this->assertSame(2, (int) $deletionsByUser[0]->nb_suppressions);
+
+        // Bob a tenté 2 fois d'accéder au client d'Alice
+        $this->assertCount(1, $deniedByUser);
+        $this->assertSame('Bob Durand', $deniedByUser[0]->utilisateur);
+        $this->assertSame(2, (int) $deniedByUser[0]->nb_refus);
     }
 
     public function test_seeded_users_match_the_fake_directory(): void
@@ -66,6 +71,7 @@ class AuditQueriesTest extends TestCase
         $this->artisan('audit:analyse')
             ->expectsOutputToContain('RDV modifiés plus de 2 fois')
             ->expectsOutputToContain('Bob Durand')
+            ->expectsOutputToContain('Tentatives d\'accès refusées')
             ->assertSuccessful();
     }
 }

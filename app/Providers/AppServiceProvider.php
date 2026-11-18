@@ -2,13 +2,17 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Services\AuditLogger;
 use App\Services\Ldap\FakeLdapAuthenticator;
 use App\Services\Ldap\LdapAuthenticator;
 use App\Services\Ldap\LdapAuthenticatorInterface;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -45,6 +49,15 @@ class AppServiceProvider extends ServiceProvider
 
         // Liens de pagination en HTML simple (la vue par défaut suppose Tailwind, non utilisé ici)
         Paginator::defaultView('pagination');
+
+        // ACCÈS REFUSÉS JOURNALISÉS : Gate::after est appelé après CHAQUE vérification de droits
+        // (Policies). Quand la réponse est « non » sur une donnée précise, on écrit ACCESS_DENIED
+        // dans l'audit : un commercial qui essaie les identifiants de ses collègues (IDOR) est repéré.
+        Gate::after(function (User $user, string $ability, ?bool $result, array $arguments) {
+            if ($result === false && ($arguments[0] ?? null) instanceof Model) {
+                app(AuditLogger::class)->log('ACCESS_DENIED', $arguments[0], ['ability' => $ability], $user->id);
+            }
+        });
 
         // LIMITATION DE DÉBIT (throttling) contre les attaques par force brute.
         // Les noms 'login' et 'api' sont utilisés dans les routes : ->middleware('throttle:login').

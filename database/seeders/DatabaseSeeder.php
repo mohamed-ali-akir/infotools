@@ -11,6 +11,7 @@ use App\Services\Ldap\FakeLdapAuthenticator;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * SEEDER = remplit la base avec un JEU D'ESSAI. Lancé par : php artisan migrate:fresh --seed
@@ -102,6 +103,11 @@ class DatabaseSeeder extends Seeder
         $bob = User::firstWhere('username', 'bob.durand');
         Auth::setUser($bob);
         $bob->clients()->where('status', 'prospect')->first()->delete(); // supprime aussi son RDV
+
+        // Bob tente deux fois d'ouvrir un client d'Alice : refusé et tracé ACCESS_DENIED
+        $aliceClient = $alice->clients()->first();
+        Gate::forUser($bob)->allows('view', $aliceClient);
+        Gate::forUser($bob)->allows('update', $aliceClient);
 
         Auth::forgetUser();
     }

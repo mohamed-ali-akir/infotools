@@ -27,11 +27,12 @@ Artisan::command('audit:export {path=storage/app/audit-logs.csv}', function (str
 })->purpose('Exporte le journal d\'audit en CSV');
 
 // php artisan audit:analyse
-// Exécute les 2 requêtes d'analyse de docs/requetes-audit*.sql et affiche les résultats en tableau.
+// Exécute les requêtes d'analyse de docs/requetes-audit*.sql et affiche les résultats en tableau.
 Artisan::command('audit:analyse', function () {
     $file = DB::getDriverName() === 'sqlite' ? 'requetes-audit.sql' : 'requetes-audit-mysql.sql';
     $sql = preg_replace('/^--.*$/m', '', file_get_contents(base_path('docs/'.$file)));
-    $titles = ['RDV modifiés plus de 2 fois dans la même semaine', 'Suppressions par utilisateur'];
+    $titles = ['RDV modifiés plus de 2 fois dans la même semaine', 'Suppressions par utilisateur',
+        'Tentatives d\'accès refusées par utilisateur (IDOR)'];
 
     foreach (array_values(array_filter(array_map('trim', explode(';', $sql)))) as $i => $query) {
         $rows = array_map(fn ($row) => (array) $row, DB::select($query));

@@ -93,15 +93,19 @@ class AuditLogTest extends TestCase
         $this->assertSame('Ancien nom', AuditLog::where(['action' => 'DELETE', 'table_name' => 'clients'])->sole()->changed['before']['name']);
     }
 
-    public function test_forbidden_actions_are_not_logged(): void
+    public function test_forbidden_actions_change_nothing_but_are_logged_as_access_denied(): void
     {
         $other = Client::factory()->create();
-        $count = AuditLog::count();
 
         $this->putJson("/api/v1/clients/{$other->id}", ['name' => 'X'])->assertForbidden();
         $this->deleteJson("/api/v1/clients/{$other->id}")->assertForbidden();
 
-        $this->assertSame($count, AuditLog::count());
+        // aucune modification tracée (rien n'a changé)...
+        $this->assertDatabaseMissing('audit_logs', ['table_name' => 'clients', 'row_id' => $other->id, 'action' => 'UPDATE']);
+        $this->assertDatabaseMissing('audit_logs', ['table_name' => 'clients', 'row_id' => $other->id, 'action' => 'DELETE']);
+        // ...mais les 2 tentatives sont enregistrées, avec l'action tentée
+        $denied = AuditLog::where(['action' => 'ACCESS_DENIED', 'user_id' => $this->user->id, 'table_name' => 'clients', 'row_id' => $other->id])->get();
+        $this->assertSame(['update', 'delete'], $denied->pluck('changed.ability')->all());
     }
 
     public function test_hidden_fields_are_never_logged(): void
