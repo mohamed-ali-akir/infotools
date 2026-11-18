@@ -66,7 +66,8 @@ class AuditLogTest extends TestCase
 
         $log = AuditLog::where(['table_name' => 'clients', 'action' => 'UPDATE'])->sole();
         $this->assertSame($this->client->id, $log->row_id);
-        $this->assertSame(['before' => ['name' => 'Ancien nom'], 'after' => ['name' => 'Nouveau nom']], $log->changed);
+        // assertEquals (et non assertSame) : MySQL 8 réordonne les clés d'un JSON, seul le contenu compte
+        $this->assertEquals(['before' => ['name' => 'Ancien nom'], 'after' => ['name' => 'Nouveau nom']], $log->changed);
     }
 
     public function test_update_without_real_change_is_not_logged(): void
