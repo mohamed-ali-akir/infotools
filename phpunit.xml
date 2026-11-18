@@ -17,6 +17,7 @@
         <include>
             <directory>app/Http/Controllers/Api</directory>
             <directory>app/Http/Requests</directory>
+            <directory>app/Http/Resources</directory>
             <directory>app/Policies</directory>
             <directory>app/Services</directory>
         </include>

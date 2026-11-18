@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreClientRequest;
 use App\Http\Requests\UpdateClientRequest;
+use App\Http\Resources\ClientResource;
+use App\Http\Resources\PurchaseResource;
 use App\Models\Client;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
@@ -22,42 +25,42 @@ use Illuminate\Support\Facades\Gate;
  */
 class ClientController extends Controller
 {
-    /** GET /api/clients → les clients visibles par l'utilisateur, 20 par page */
-    public function index(Request $request): JsonResponse
+    /** GET /api/v1/clients → les clients visibles par l'utilisateur, 20 par page */
+    public function index(Request $request): AnonymousResourceCollection
     {
-        return response()->json(Client::visibleTo($request->user())->orderBy('name')->paginate(20));
+        return ClientResource::collection(Client::visibleTo($request->user())->orderBy('name')->paginate(20));
     }
 
-    /** POST /api/clients → crée un client (201 Created) */
+    /** POST /api/v1/clients → crée un client (201 Created) */
     public function store(StoreClientRequest $request): JsonResponse
     {
         // rattaché à son créateur, ou au commercial choisi par le responsable (voir Client::createFor)
         $client = Client::createFor($request->user(), $request->validated());
 
-        return response()->json($client, 201);
+        return (new ClientResource($client))->response()->setStatusCode(201);
     }
 
     /**
-     * GET /api/clients/{client}
+     * GET /api/v1/clients/{client}
      * LIAISON DE MODÈLE (route model binding) : Laravel lit l'id dans l'URL, cherche le client
      * en base et le passe en paramètre. S'il n'existe pas → 404 automatiquement.
      */
-    public function show(Client $client): JsonResponse
+    public function show(Client $client): ClientResource
     {
         Gate::authorize('view', $client); // pas le sien → 403 (ClientPolicy::view)
 
-        return response()->json($client);
+        return new ClientResource($client);
     }
 
-    /** PUT /api/clients/{client} → droits vérifiés dans UpdateClientRequest::authorize() */
-    public function update(UpdateClientRequest $request, Client $client): JsonResponse
+    /** PUT /api/v1/clients/{client} → droits vérifiés dans UpdateClientRequest::authorize() */
+    public function update(UpdateClientRequest $request, Client $client): ClientResource
     {
         $client->update($request->validated());
 
-        return response()->json($client);
+        return new ClientResource($client);
     }
 
-    /** DELETE /api/clients/{client} → supprime le client, ses RDV et ses achats (cascade tracée) */
+    /** DELETE /api/v1/clients/{client} → supprime le client, ses RDV et ses achats (cascade tracée) */
     public function destroy(Client $client): Response
     {
         Gate::authorize('delete', $client);
@@ -66,7 +69,7 @@ class ClientController extends Controller
         return response()->noContent(); // 204 No Content : succès, rien à renvoyer
     }
 
-    /** GET /api/clients/{client}/purchases → récapitulatif des achats d'un client */
+    /** GET /api/v1/clients/{client}/purchases → récapitulatif des achats d'un client */
     public function purchases(Client $client): JsonResponse
     {
         Gate::authorize('view', $client);
@@ -75,8 +78,8 @@ class ClientController extends Controller
         $purchases = $client->purchases()->with('product:id,name,sku')->orderByDesc('purchased_at')->get();
 
         return response()->json([
-            'client' => $client,
-            'purchases' => $purchases,
+            'client' => new ClientResource($client),
+            'purchases' => PurchaseResource::collection($purchases),
             'total' => round($purchases->sum('total'), 2), // somme des attributs « total » (voir Purchase)
         ]);
     }
