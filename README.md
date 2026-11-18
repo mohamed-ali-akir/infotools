@@ -1,58 +1,144 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# InfoTools – CRM web des commerciaux (Mission 2 SLAM)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Application Laravel du projet InfoTools (BTS SIO, AP 2e année) :
+- portail web pour les commerciaux et le responsable ;
+- API REST, réutilisable par l'application mobile (mission 4).
 
-## About Laravel
+## Fonctionnalités
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Connexion par l'Active Directory** (extension PHP `ldap`).
+  - Seuls les membres des groupes `Commerciaux` et `Responsables` ont accès. Les noms des groupes se règlent dans `.env`.
+- **Accueil personnalisé** : les rendez-vous à venir.
+  - Un commercial voit les siens, le responsable voit ceux de toute l'équipe.
+- **Actions CRM de base** : ajout, modification et suppression des rendez-vous, des clients et des prospects.
+  - Supprimer un client supprime aussi ses RDV et ses achats.
+- **Page des produits**, avec prix et stock.
+- **Récapitulatif des achats d'un client**, avec le total.
+- **Droits**
+  - Le **responsable** a accès à tout.
+  - Chaque **commercial** n'accède qu'à ses propres données.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Sécurité
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Mesure | Implémentation |
+|--------|----------------|
+| Contrôle d'accès / IDOR | `app/Policies`, scopes `visibleTo()` |
+| Validation serveur (422) | `app/Http/Requests` |
+| Limitation de débit | `AppServiceProvider` : connexion 5/min, API 60/min |
+| Journal d'audit | Trait `Auditable` → table `audit_logs` |
 
-## Learning Laravel
+Dans le journal d'audit, chaque INSERT, UPDATE et DELETE sur `clients`, `appointments`, `products` et `purchases` est tracé avec :
+- l'utilisateur, la table et la ligne ;
+- les valeurs avant et après ;
+- la date.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Les connexions sont aussi enregistrées (`LOGIN`, `LOGIN_FAILED`, `LOGOUT`). Le journal est en lecture seule.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Les deux requêtes d'analyse sont dans [`docs/requetes-audit.sql`](docs/requetes-audit.sql).
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Documents liés :
+- [plan de tests de sécurité](docs/plan-tests-securite.md) ;
+- [rapport d'exécution](docs/rapport-execution.md) ;
+- [couverture](docs/couverture.md).
 
-## Agentic Development
+## Installation (Laravel Herd, SQLite)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Prérequis :
+- PHP 8.4 avec les extensions `ldap` et `pdo_sqlite` ;
+- Composer.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+```bash
+cp .env.example .env
+```
 
-## Contributing
+```bash
+php artisan key:generate
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+touch database/database.sqlite
+```
 
-## Code of Conduct
+```bash
+php artisan migrate:fresh --seed
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Sous Windows, remplace `cp` par `copy` et `touch database/database.sqlite` par `type nul > database\database.sqlite`.
 
-## Security Vulnerabilities
+Avec Herd, le site est disponible sur `http://infotools.test`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Comptes de test
 
-## License
+Ces comptes fonctionnent quand `LDAP_FAKE=true` (annuaire simulé). Le mot de passe est `password` pour tous.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Identifiant | Rôle |
+|-------------|------|
+| `claire.leroy` | responsable |
+| `alice.martin` | commercial |
+| `bob.durand` | commercial |
+| `david.moreau` | commercial |
+
+### Connexion à l'AD réel
+
+Dans `.env` :
+1. Mets `LDAP_FAKE=false`.
+2. Renseigne `LDAP_HOST`, `LDAP_BASE_DN` et `LDAP_DOMAIN`.
+3. Renseigne `LDAP_COMMERCIAL_GROUP` et `LDAP_MANAGER_GROUP`, avec les noms de groupes fournis par l'équipe SISR.
+
+En production, utilise de préférence `ldaps://…:636`, ou bien `LDAP_TLS=true`. Si TLS échoue, la connexion est refusée.
+
+## API (jeton Sanctum)
+
+| Méthode | Route | Rôle |
+|---------|-------|------|
+| POST | `/api/login` | `{username, password}` → `{token, user}` |
+| POST | `/api/logout` | révoque les jetons |
+| GET | `/api/me` | utilisateur connecté |
+| GET | `/api/products` | catalogue |
+| GET, POST | `/api/clients` | liste, création |
+| GET, PUT, DELETE | `/api/clients/{id}` | détail, modification, suppression (cascade) |
+| GET | `/api/clients/{id}/purchases` | achats et total |
+| GET, POST | `/api/appointments` | RDV à venir, création |
+| GET, PUT, DELETE | `/api/appointments/{id}` | détail, modification, suppression |
+
+Pour chaque appel, envoie l'en-tête `Authorization: Bearer <token>` et l'en-tête `Accept: application/json`.
+
+## Tests
+
+```bash
+php artisan test
+```
+
+Pour la couverture (pcov ou Xdebug requis) :
+
+```bash
+composer test:coverage
+```
+
+La campagne complète, qui génère les preuves dans `docs/rapport/` :
+
+```bash
+./scripts/run-security-campaign.sh
+```
+
+Pour exporter le journal d'audit en CSV :
+
+```bash
+php artisan audit:export
+```
+
+## Organisation du code
+
+```
+app/Http/Controllers/Api   API JSON (mobile, intégrations)
+app/Http/Controllers/Web   portail Blade
+app/Http/Requests          règles de validation (partagées API / web)
+app/Policies               droits (commercial propriétaire, responsable)
+app/Models/Concerns        trait Auditable
+app/Services               authentification AD, journal d'audit
+docs/                      plan et rapport de tests, couverture, requêtes d'audit
+```
