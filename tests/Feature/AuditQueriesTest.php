@@ -58,4 +58,14 @@ class AuditQueriesTest extends TestCase
         $this->assertSame('id,created_at,user_id,action,table_name,row_id,changed,ip', $lines[0]);
         $this->assertCount(AuditLog::count() + 1, $lines);
     }
+
+    public function test_analysis_command_prints_both_reports(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->artisan('audit:analyse')
+            ->expectsOutputToContain('RDV modifiés plus de 2 fois')
+            ->expectsOutputToContain('Bob Durand')
+            ->assertSuccessful();
+    }
 }

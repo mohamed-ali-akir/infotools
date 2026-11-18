@@ -7,24 +7,34 @@
   ✓ empty credentials are refused without contacting the directory       0.01s  
 
    PASS  Tests\Unit\PoliciesTest
-  ✓ only the owner commercial is allowed                                 0.03s  
+  ✓ only the owner commercial is allowed                                 0.04s  
   ✓ manager is allowed everything                                        0.01s  
 
+   PASS  Tests\Feature\Api\ApiErrorsTest
+  ✓ missing token returns french 401                                     0.10s  
+  ✓ forbidden and not found are in french                                0.05s  
+  ✓ validation errors are in french                                      0.03s  
+
+   PASS  Tests\Feature\Api\ApiResourcesTest
+  ✓ appointment exposes only contract fields with timezone               0.03s  
+  ✓ user and client do not leak technical columns                        0.02s  
+  ✓ product list is paginated with numeric price                         0.02s  
+
    PASS  Tests\Feature\Api\AuditLogTest
-  ✓ successful and failed logins are logged without password             0.15s  
+  ✓ successful and failed logins are logged without password             0.03s  
   ✓ insert is logged with new values                                     0.03s  
   ✓ update is logged with before and after                               0.02s  
   ✓ update without real change is not logged                             0.02s  
   ✓ client delete logs the cascade                                       0.03s  
-  ✓ forbidden actions are not logged                                     0.03s  
+  ✓ forbidden actions are not logged                                     0.02s  
   ✓ hidden fields are never logged                                       0.02s  
   ✓ audit log is read only                                               0.02s  
-  ✓ audit log cannot be deleted                                          0.02s  
+  ✓ audit log cannot be deleted                                          0.01s  
 
    PASS  Tests\Feature\Api\AuthTest
   ✓ commercial can login and receives token                              0.03s  
   ✓ wrong password is rejected                                           0.01s  
-  ✓ user outside commercial group is rejected                            0.01s  
+  ✓ user outside commercial group is rejected                            0.02s  
   ✓ protected routes require authentication                              0.01s  
   ✓ me returns authenticated user                                        0.01s  
   ✓ logout revokes tokens and is audited                                 0.02s  
@@ -40,29 +50,29 @@
 
    PASS  Tests\Feature\Api\IdorTest
   ✓ cannot read another commercials client                               0.03s  
-  ✓ cannot update another commercials client                             0.02s  
+  ✓ cannot update another commercials client                             0.03s  
   ✓ cannot read purchases of another commercials client                  0.02s  
   ✓ cannot read or update another commercials appointment                0.02s  
   ✓ cannot delete another commercials client or appointment              0.02s  
   ✓ commercial cannot assign a client to someone else                    0.02s  
   ✓ cannot create appointment for another commercials client             0.02s  
-  ✓ client list only contains own clients                                0.04s  
+  ✓ client list only contains own clients                                0.02s  
   ✓ appointment list only contains own upcoming appointments             0.03s  
-  ✓ owner has access to own data                                         0.04s  
+  ✓ owner has access to own data                                         0.03s  
 
    PASS  Tests\Feature\Api\ManagerAccessTest
   ✓ manager login gets manager role from directory                       0.03s  
   ✓ manager sees every client and appointment                            0.03s  
   ✓ manager can read update and delete any data                          0.04s  
-  ✓ manager assigns a new client to a commercial                         0.02s  
-  ✓ appointment created by manager belongs to the clients commercial     0.04s  
+  ✓ manager assigns a new client to a commercial                         0.03s  
+  ✓ appointment created by manager belongs to the clients commercial     0.03s  
 
    PASS  Tests\Feature\Api\ProductApiTest
-  ✓ products are listed for authenticated commercial                     0.04s  
+  ✓ products are listed for authenticated commercial                     0.02s  
 
    PASS  Tests\Feature\Api\ThrottlingTest
   ✓ login is throttled after 5 attempts                                  0.03s  
-  ✓ authenticated api is throttled after 60 requests per minute          0.10s  
+  ✓ authenticated api is throttled after 60 requests per minute          0.11s  
 
    PASS  Tests\Feature\Api\ValidationTest
   ✓ login requires fields                                                0.02s  
@@ -75,34 +85,47 @@
   ✓ appointment can be created with valid data                           0.02s  
 
    PASS  Tests\Feature\AuditQueriesTest
-  ✓ analysis queries on seeded data                                      0.12s  
+  ✓ analysis queries on seeded data                                      0.11s  
   ✓ seeded users match the fake directory                                0.10s  
-  ✓ audit logs can be exported to csv                                    0.10s  
+  ✓ audit logs can be exported to csv                                    0.11s  
+  ✓ analysis command prints both reports                                 0.12s  
 
    PASS  Tests\Feature\CommercialAuthServiceTest
   ✓ user is created then updated from directory data                     0.02s  
   ✓ attempt returns null when directory refuses                          0.01s  
 
+   WARN  Tests\Feature\LdapIntegrationTest
+  - commercial is authenticated with directory data → Pas d'Active Directory de test (variables LDAP_TEST_* absentes).
+  - manager gets manager role → Pas d'Active Directory de test (variables LDAP_TEST_* absentes).
+  - wrong password and other groups are refused → Pas d'Active Directory de test (variables LDAP_TEST_* absentes).
+  - full api login against the real directory → Pas d'Active Directory de test (variables LDAP_TEST_* absentes).
+
+   PASS  Tests\Feature\SearchAndHistoryTest
+  ✓ portal search and status filter                                      0.05s  
+  ✓ api search and status filter                                         0.04s  
+  ✓ history lists only own past appointments                             0.05s  
+  ✓ pagination links are in french                                       0.09s  
+
    PASS  Tests\Feature\Web\PortalCrudTest
-  ✓ forms are displayed                                                  0.03s  
-  ✓ client crud through portal                                           0.03s  
-  ✓ appointment crud through portal                                      0.03s  
+  ✓ forms are displayed                                                  0.05s  
+  ✓ client crud through portal                                           0.04s  
+  ✓ appointment crud through portal                                      0.04s  
   ✓ invalid form redirects back with errors                              0.02s  
-  ✓ other commercials data is forbidden in portal                        0.03s  
-  ✓ manager sees whole team in portal                                    0.03s  
+  ✓ other commercials data is forbidden in portal                        0.04s  
+  ✓ manager sees whole team in portal                                    0.04s  
 
    PASS  Tests\Feature\Web\PortalTest
   ✓ guest is redirected to login                                         0.02s  
-  ✓ commercial can login through portal                                  0.02s  
-  ✓ failed portal login shows error                                      0.01s  
+  ✓ commercial can login through portal                                  0.03s  
+  ✓ failed portal login shows error                                      0.02s  
   ✓ dashboard shows only own upcoming appointments                       0.02s  
   ✓ output is escaped against xss                                        0.02s  
   ✓ products page lists products                                         0.02s  
   ✓ purchases page for own client and forbidden for others               0.03s  
-  ✓ logout ends session                                                  0.01s  
+  ✓ logout ends session                                                  0.02s  
 
-  Tests:    74 passed (335 assertions)
-  Duration: 2.27s
+  Tests:    4 skipped, 85 passed (413 assertions)
+  Duration: 2.93s
 
   Http/Controllers/Api/AppointmentController .......................... 100.0%  
   Http/Controllers/Api/AuthController ................................. 100.0%  
@@ -113,6 +136,11 @@
   Http/Requests/StoreClientRequest .................................... 100.0%  
   Http/Requests/UpdateAppointmentRequest .............................. 100.0%  
   Http/Requests/UpdateClientRequest ................................... 100.0%  
+  Http/Resources/AppointmentResource .................................. 100.0%  
+  Http/Resources/ClientResource ....................................... 100.0%  
+  Http/Resources/ProductResource ...................................... 100.0%  
+  Http/Resources/PurchaseResource ..................................... 100.0%  
+  Http/Resources/UserResource ......................................... 100.0%  
   Policies/AppointmentPolicy .......................................... 100.0%  
   Policies/ClientPolicy ............................................... 100.0%  
   Services/AuditLogger ................................................ 100.0%  

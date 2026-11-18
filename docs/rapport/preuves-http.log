@@ -1,0 +1,151 @@
+CAMPAGNE DE TESTS DE SÉCURITÉ – échanges HTTP réels avec l'API (http://127.0.0.1:8130/api/v1)
+Date : 2026-11-18T15:41:25+00:00
+Attaquant : alice.martin (commerciale). Cible : données de bob.durand (client 7, RDV 10).
+
+=== 1. CONTRÔLE D'ACCÈS / IDOR : attendu 403, données inchangées ===
+> GET /clients/7 
+< HTTP/1.1 403 Forbidden
+< X-RateLimit-Limit: 60
+< X-RateLimit-Remaining: 59
+< {"message":"Action non autorisée."}
+
+> PUT /clients/7   {"name":"Piraté"}
+< HTTP/1.1 403 Forbidden
+< X-RateLimit-Limit: 60
+< X-RateLimit-Remaining: 58
+< {"message":"Action non autorisée."}
+
+> DELETE /clients/7 
+< HTTP/1.1 403 Forbidden
+< X-RateLimit-Limit: 60
+< X-RateLimit-Remaining: 57
+< {"message":"Action non autorisée."}
+
+> GET /clients/7/purchases 
+< HTTP/1.1 403 Forbidden
+< X-RateLimit-Limit: 60
+< X-RateLimit-Remaining: 56
+< {"message":"Action non autorisée."}
+
+> PUT /appointments/10   {"subject":"Piraté"}
+< HTTP/1.1 403 Forbidden
+< X-RateLimit-Limit: 60
+< X-RateLimit-Remaining: 55
+< {"message":"Action non autorisée."}
+
+Création d'un RDV sur le client de Bob (attendu 422 : client refusé) :
+> POST /appointments   {"client_id":7,"starts_at":"2030-01-01 10:00:00","subject":"Intrusion"}
+< HTTP/1.1 422 Unprocessable Content
+< X-RateLimit-Limit: 60
+< X-RateLimit-Remaining: 54
+< {"message":"Le client sélectionné est invalide.","errors":{"client_id":["Le client sélectionné est invalide."]}}
+
+Vérification en base : nom du client de Bob = Emmanuelle Le Fournier
+
+=== 2. VALIDATION SERVEUR : attendu 422 avec messages ===
+> POST /clients   {"name":"<script>alert(1)</script>","email":"pas-un-email","status":"vip"}
+< HTTP/1.1 422 Unprocessable Content
+< X-RateLimit-Limit: 60
+< X-RateLimit-Remaining: 53
+< {"message":"Le champ nom contient des caractères interdits (< ou >). (et 2 autres erreurs)","errors":{"name":["Le champ nom contient des caractères interdits (< ou >)."],"email":["Le champ email doit être une adresse email valide."],"status":["La valeur du champ statut est invalide."]}}
+
+> PUT /clients/1   {"phone":"abc; DROP TABLE clients"}
+< HTTP/1.1 422 Unprocessable Content
+< X-RateLimit-Limit: 60
+< X-RateLimit-Remaining: 52
+< {"message":"Le format du champ téléphone est invalide.","errors":{"phone":["Le format du champ téléphone est invalide."]}}
+
+> POST /appointments   {"client_id":1,"starts_at":"2020-01-01 10:00:00","subject":"Dans le passé"}
+< HTTP/1.1 422 Unprocessable Content
+< X-RateLimit-Limit: 60
+< X-RateLimit-Remaining: 51
+< {"message":"Le champ date et heure doit être une date postérieure à maintenant.","errors":{"starts_at":["Le champ date et heure doit être une date postérieure à maintenant."]}}
+
+> POST /login   {"username":"*)(uid=*))(|(uid=*","password":"x"}
+< HTTP/1.1 422 Unprocessable Content
+< X-RateLimit-Limit: 5
+< X-RateLimit-Remaining: 4
+< {"message":"Le format du champ identifiant est invalide.","errors":{"username":["Le format du champ identifiant est invalide."]}}
+
+> POST /login   {"username":"' OR 1=1 --","password":"x"}
+< HTTP/1.1 422 Unprocessable Content
+< X-RateLimit-Limit: 5
+< X-RateLimit-Remaining: 4
+< {"message":"Le format du champ identifiant est invalide.","errors":{"username":["Le format du champ identifiant est invalide."]}}
+
+=== 3. AUTHENTIFICATION : sans jeton, attendu 401 ===
+> GET /clients 
+< HTTP/1.1 401 Unauthorized
+< {"message":"Non authentifié : jeton absent ou invalide."}
+
+=== 4. LIMITATION DE DÉBIT : 5 essais par minute, le 6e est refusé (429 + Retry-After) ===
+Essai 1
+> POST /login   {"username":"bob.durand","password":"mauvais"}
+< HTTP/1.1 401 Unauthorized
+< X-RateLimit-Limit: 5
+< X-RateLimit-Remaining: 4
+< {"message":"Identifiants invalides ou accès réservé aux commerciaux."}
+
+Essai 2
+> POST /login   {"username":"bob.durand","password":"mauvais"}
+< HTTP/1.1 401 Unauthorized
+< X-RateLimit-Limit: 5
+< X-RateLimit-Remaining: 3
+< {"message":"Identifiants invalides ou accès réservé aux commerciaux."}
+
+Essai 3
+> POST /login   {"username":"bob.durand","password":"mauvais"}
+< HTTP/1.1 401 Unauthorized
+< X-RateLimit-Limit: 5
+< X-RateLimit-Remaining: 2
+< {"message":"Identifiants invalides ou accès réservé aux commerciaux."}
+
+Essai 4
+> POST /login   {"username":"bob.durand","password":"mauvais"}
+< HTTP/1.1 401 Unauthorized
+< X-RateLimit-Limit: 5
+< X-RateLimit-Remaining: 1
+< {"message":"Identifiants invalides ou accès réservé aux commerciaux."}
+
+Essai 5
+> POST /login   {"username":"bob.durand","password":"mauvais"}
+< HTTP/1.1 401 Unauthorized
+< X-RateLimit-Limit: 5
+< X-RateLimit-Remaining: 0
+< {"message":"Identifiants invalides ou accès réservé aux commerciaux."}
+
+Essai 6
+> POST /login   {"username":"bob.durand","password":"mauvais"}
+< HTTP/1.1 429 Too Many Requests
+< X-RateLimit-Limit: 5
+< X-RateLimit-Remaining: 0
+< Retry-After: 60
+< X-RateLimit-Reset: 1795016546
+< {"message":"Trop de requêtes : réessayez dans une minute."}
+
+=== 5. JOURNALISATION : dernières lignes d'audit (dont les échecs de connexion ci-dessus) ===
+2026-11-18 16:41:22 | user=3 | DELETE | appointments#9 | {"before":{"id":9,"user_id":3,"client_id":6,"starts_at":"2026-11-26 16:00:00","subject":"Découverte des besoins","notes":null}}
+2026-11-18 16:41:22 | user=3 | DELETE | clients#6 | {"before":{"id":6,"user_id":3,"name":"David Diaz","email":"lecomte.alfred@example.org","phone":"0612345678","company":"Godard","address":"39, place Benjamin Vidal","status":"prospect"}}
+2026-11-18 16:41:25 | user=2 | LOGIN | -#- | null
+2026-11-18 16:41:26 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-11-18 16:41:26 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-11-18 16:41:26 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-11-18 16:41:26 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-11-18 16:41:26 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+
+Aucune ligne UPDATE/DELETE sur le client 7 n'a été écrite par les tentatives refusées :
+0 ligne(s)
+
+=== 6. REQUÊTES D'ANALYSE DU JOURNAL ===
+1) RDV modifiés plus de 2 fois dans la même semaine
++----------------+---------+------------------+
+| appointment_id | semaine | nb_modifications |
++----------------+---------+------------------+
+| 4              | 2026-46 | 3                |
++----------------+---------+------------------+
+2) Suppressions par utilisateur
++---------+-------------+-----------------+
+| user_id | utilisateur | nb_suppressions |
++---------+-------------+-----------------+
+| 3       | Bob Durand  | 2               |
++---------+-------------+-----------------+

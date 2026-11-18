@@ -35,5 +35,8 @@ class ApiErrorsTest extends TestCase
 
         $this->postJson('/api/v1/clients', [])->assertStatus(422)
             ->assertJsonPath('errors.name.0', 'Le champ nom est obligatoire.');
+
+        $this->postJson('/api/v1/clients', ['name' => '<b>', 'email' => 'x', 'status' => 'vip'])
+            ->assertJsonPath('message', 'Le champ nom contient des caractères interdits (< ou >). (et 2 autres erreurs)');
     }
 }
