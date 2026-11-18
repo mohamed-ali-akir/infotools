@@ -19,6 +19,7 @@ use Tests\TestCase;
  *   LDAP_TEST_COMMERCIAL=alice.martin:motdepasse (membre du groupe Commerciaux)
  *   LDAP_TEST_MANAGER=claire.leroy:motdepasse    (membre du groupe Responsables)
  *   LDAP_TEST_OTHER=dev.durand:motdepasse        (membre d'aucun des deux groupes)
+ *   LDAP_TEST_NESTED=bruno.petit:motdepasse      (facultatif : membre d'un sous-groupe de Commerciaux)
  *
  *   php artisan test --filter=LdapIntegrationTest
  */
@@ -77,6 +78,16 @@ class LdapIntegrationTest extends TestCase
         $this->assertNull($ldap->authenticate($commercial, 'mauvais-mot-de-passe'));
         $this->assertNull($ldap->authenticate($other, $otherPassword), 'un compte hors groupes ne doit pas entrer');
         $this->assertNull($ldap->authenticate('*', 'x')); // tentative d'injection LDAP
+    }
+
+    public function test_member_of_a_nested_group_is_a_commercial(): void
+    {
+        if (! getenv('LDAP_TEST_NESTED')) {
+            $this->markTestSkipped('Pas de compte en groupe imbriqué (LDAP_TEST_NESTED).');
+        }
+        [$username, $password] = $this->account('LDAP_TEST_NESTED');
+
+        $this->assertSame(User::ROLE_COMMERCIAL, (new LdapAuthenticator)->authenticate($username, $password)['role'] ?? null);
     }
 
     public function test_full_api_login_against_the_real_directory(): void
