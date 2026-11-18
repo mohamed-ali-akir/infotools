@@ -32,7 +32,7 @@ class AuthController extends Controller
 
     public function logout(Request $request, AuditLogger $audit): JsonResponse
     {
-        $audit->log('auth.logout', $request->user()->id);
+        $audit->log('LOGOUT', userId: $request->user()->id);
         $request->user()->tokens()->delete();
 
         return response()->json(['message' => 'Déconnecté.']);

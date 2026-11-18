@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\Product;
 use Illuminate\Http\Request;
@@ -11,14 +12,12 @@ use Illuminate\View\View;
 
 class PortalController extends Controller
 {
-    /** Accueil personnalisé : rendez-vous à venir du commercial. */
+    /** Accueil personnalisé : rendez-vous à venir (tous ceux de l'équipe pour le responsable). */
     public function dashboard(Request $request): View
     {
-        $appointments = $request->user()->appointments()
-            ->with('client:id,name,company')
-            ->where('starts_at', '>=', now())
-            ->orderBy('starts_at')
-            ->limit(10)
+        $appointments = Appointment::visibleTo($request->user())->upcoming()
+            ->with(['client:id,name,company', 'user:id,name'])
+            ->limit(20)
             ->get();
 
         return view('dashboard', ['user' => $request->user(), 'appointments' => $appointments]);
@@ -29,12 +28,7 @@ class PortalController extends Controller
         return view('products', ['products' => Product::orderBy('name')->paginate(20)]);
     }
 
-    public function clients(Request $request): View
-    {
-        return view('clients.index', ['clients' => $request->user()->clients()->orderBy('name')->paginate(20)]);
-    }
-
-    /** Récapitulatif des achats d'un client (réservé à son commercial). */
+    /** Récapitulatif des achats d'un client (son commercial ou le responsable). */
     public function purchases(Client $client): View
     {
         Gate::authorize('view', $client);

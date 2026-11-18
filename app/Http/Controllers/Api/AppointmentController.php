@@ -6,23 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAppointmentRequest;
 use App\Http\Requests\UpdateAppointmentRequest;
 use App\Models\Appointment;
-use App\Services\AuditLogger;
+use App\Models\Client;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
+/** Les traces d'audit (INSERT/UPDATE/DELETE) sont écrites automatiquement par le modèle. */
 class AppointmentController extends Controller
 {
-    /** Rendez-vous à venir du commercial connecté. */
+    /** Rendez-vous à venir (tous pour le responsable, les siens pour un commercial). */
     public function index(Request $request): JsonResponse
     {
-        $appointments = $request->user()->appointments()
-            ->with('client:id,name,company')
-            ->where('starts_at', '>=', now())
-            ->orderBy('starts_at')
-            ->get();
-
-        return response()->json($appointments);
+        return response()->json(
+            Appointment::visibleTo($request->user())->upcoming()->with('client:id,name,company')->get()
+        );
     }
 
     public function show(Appointment $appointment): JsonResponse
@@ -32,19 +30,27 @@ class AppointmentController extends Controller
         return response()->json($appointment->load('client:id,name,company'));
     }
 
-    public function store(StoreAppointmentRequest $request, AuditLogger $audit): JsonResponse
+    /** Le RDV est attribué au commercial qui suit le client. */
+    public function store(StoreAppointmentRequest $request): JsonResponse
     {
-        $appointment = $request->user()->appointments()->create($request->validated());
-        $audit->log('appointment.created', $request->user()->id, $appointment);
+        $client = Client::findOrFail($request->validated('client_id'));
+        $appointment = $client->appointments()->create($request->validated() + ['user_id' => $client->user_id]);
 
         return response()->json($appointment, 201);
     }
 
-    public function update(UpdateAppointmentRequest $request, Appointment $appointment, AuditLogger $audit): JsonResponse
+    public function update(UpdateAppointmentRequest $request, Appointment $appointment): JsonResponse
     {
         $appointment->update($request->validated());
-        $audit->log('appointment.updated', $request->user()->id, $appointment, ['fields' => array_keys($request->validated())]);
 
         return response()->json($appointment);
+    }
+
+    public function destroy(Appointment $appointment): Response
+    {
+        Gate::authorize('delete', $appointment);
+        $appointment->delete();
+
+        return response()->noContent();
     }
 }

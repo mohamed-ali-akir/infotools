@@ -1,0 +1,59 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AuditLog;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/** Les 2 requêtes d'analyse de docs/requetes-audit.sql et l'export CSV fonctionnent sur le jeu d'essai. */
+class AuditQueriesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function queries(): array
+    {
+        $sql = preg_replace('/^--.*$/m', '', file_get_contents(base_path('docs/requetes-audit.sql')));
+
+        return array_values(array_filter(array_map('trim', explode(';', $sql))));
+    }
+
+    public function test_analysis_queries_on_seeded_data(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        [$modifiedTooOften, $deletionsByUser] = array_map(fn ($q) => DB::select($q), $this->queries());
+
+        // le seeder déplace 3 fois le même RDV d'Alice dans la semaine
+        $this->assertCount(1, $modifiedTooOften);
+        $this->assertSame(3, (int) $modifiedTooOften[0]->nb_modifications);
+
+        // Bob supprime un prospect, ce qui supprime aussi son RDV : 2 DELETE
+        $this->assertCount(1, $deletionsByUser);
+        $this->assertSame('Bob Durand', $deletionsByUser[0]->utilisateur);
+        $this->assertSame(2, (int) $deletionsByUser[0]->nb_suppressions);
+    }
+
+    public function test_seeded_users_match_the_fake_directory(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame(1, User::where('role', User::ROLE_MANAGER)->count());
+        $this->assertSame(3, User::where('role', User::ROLE_COMMERCIAL)->count());
+    }
+
+    public function test_audit_logs_can_be_exported_to_csv(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $path = 'storage/framework/testing/audit-test.csv';
+
+        $this->artisan('audit:export', ['path' => $path])->assertSuccessful();
+
+        $lines = file(base_path($path), FILE_IGNORE_NEW_LINES);
+        unlink(base_path($path));
+        $this->assertSame('id,created_at,user_id,action,table_name,row_id,changed,ip', $lines[0]);
+        $this->assertCount(AuditLog::count() + 1, $lines);
+    }
+}

@@ -2,7 +2,7 @@
 @section('title', 'Connexion')
 @section('content')
 <div class="card" style="max-width:380px;margin:3rem auto">
-    <h2>Connexion commerciaux</h2>
+    <h2>Connexion au CRM</h2>
     <p>Utilisez votre compte Active Directory.</p>
     <form method="POST" action="{{ url('/login') }}">
         @csrf

@@ -11,7 +11,10 @@
         main{max-width:960px;margin:1.5rem auto;padding:0 1rem}
         .card{background:#fff;border-radius:8px;padding:1rem 1.4rem;box-shadow:0 1px 3px #0002;margin-bottom:1rem}
         table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:.5rem;border-bottom:1px solid #e3e7eb}
-        .err{color:#b00020} button{cursor:pointer}
+        .err{color:#b00020} .ok{color:#1b5e20} button{cursor:pointer}
+        .btn{display:inline-block;background:#1f3a5f;color:#fff;padding:.35rem .8rem;border-radius:4px;text-decoration:none;border:0}
+        .actions{display:flex;gap:.5rem;align-items:center} .actions form{margin:0}
+        label{display:block;margin:.6rem 0} input,select,textarea{width:100%;padding:.4rem;box-sizing:border-box}
     </style>
 </head>
 <body>
@@ -19,13 +22,16 @@
     <nav>
         <strong>CRM</strong>
         <a href="{{ route('dashboard') }}">Accueil</a>
-        <a href="{{ route('clients') }}">Mes clients</a>
+        <a href="{{ route('clients.index') }}">{{ auth()->user()->isManager() ? 'Clients' : 'Mes clients' }}</a>
         <a href="{{ route('products') }}">Produits</a>
         <span class="sp"></span>
-        <span>{{ auth()->user()->name }}</span>
+        <span>{{ auth()->user()->name }} ({{ auth()->user()->role }})</span>
         <form method="POST" action="{{ route('logout') }}">@csrf<button>Déconnexion</button></form>
     </nav>
 @endauth
-<main>@yield('content')</main>
+<main>
+    @if (session('status'))<p class="card ok">{{ session('status') }}</p>@endif
+    @yield('content')
+</main>
 </body>
 </html>
