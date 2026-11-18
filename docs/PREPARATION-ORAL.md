@@ -16,7 +16,7 @@ Ce document **ne remplace pas** la maîtrise du code. Pour chaque réponse, ouvr
 >
 > Côté sécurité, chaque commercial n'accède qu'à ses données, ce que garantissent des Policies. Les entrées sont validées, les connexions sont limitées contre la force brute, et chaque modification est tracée dans un journal d'audit.
 >
-> Le tout est couvert par 90 tests automatisés, avec 100 % de couverture sur l'API, vérifiés à chaque push par l'intégration continue. »
+> Le tout est couvert par 94 tests automatisés, avec 100 % de couverture sur l'API, vérifiés à chaque push par l'intégration continue. »
 
 ---
 
@@ -34,8 +34,8 @@ Prépare avant le jury : `php artisan migrate:fresh --seed`, le site ouvert, un 
 | 6 | Achats d'un client | « récapitulatif avec total » | 20 s |
 | 7 | **Changer l'id dans l'URL** `/clients/8/achats` | « IDOR : la Policy renvoie 403 » | 30 s |
 | 8 | Déconnexion puis `claire.leroy` | « le responsable voit toute l'équipe, colonne Commercial » | 30 s |
-| 9 | Terminal : `php artisan audit:analyse` | « les 2 requêtes d'analyse du journal » | 30 s |
-| 10 | Terminal : `php artisan test` | « 86 tests au vert en quelques secondes » | 30 s |
+| 9 | Terminal : `php artisan audit:analyse` | « 3 requêtes d'analyse : la 3e montre la tentative d'IDOR que je viens de faire » | 30 s |
+| 10 | Terminal : `php artisan test` | « 88 tests au vert en quelques secondes » | 30 s |
 | 11 | GitHub : onglet **Actions** | « intégration continue sur PHP 8.4, SQLite et MySQL, couverture 100 % » | 30 s |
 | 12 | `docs/rapport/preuves-http.log` (403, 422, 429) | « campagne de sécurité rejouée contre l'API » | 30 s |
 
@@ -111,6 +111,21 @@ Par le trait `Auditable` (`app/Models/Concerns`), branché sur les événements 
 **Q : Pourquoi la suppression en cascade est-elle faite en PHP et pas en SQL ?**
 Avec `ON DELETE CASCADE`, la base supprimerait les RDV et achats sans passer par Eloquent : **aucune trace d'audit**. Faite en PHP (`Client::booted`, événement `deleting`), chaque suppression est journalisée. Le tout est dans une transaction : tout est supprimé, ou rien.
 
+**Q : Comment détectes-tu un commercial qui essaie d'accéder aux données des autres ?**
+Chaque refus d'une Policy écrit une ligne `ACCESS_DENIED` (via `Gate::after` dans `AppServiceProvider`). La 3e requête d'analyse compte ces refus par utilisateur : celui qui tente des identifiants au hasard ressort en tête. En démo : ouvrir `/clients/8/achats` avec Alice, puis `php artisan audit:analyse`.
+
+**Q : À quoi servent les en-têtes de sécurité (CSP…) ?**
+Le middleware `SecurityHeaders` demande au navigateur de :
+- n'exécuter que les scripts du site (CSP), ce qui bloque un script injecté ;
+- refuser l'affichage dans une iframe (clickjacking) ;
+- ne pas deviner le type des fichiers ;
+- n'utiliser que HTTPS (HSTS).
+
+C'est pour cela que la confirmation de suppression est dans `public/js/confirm.js` et non dans le HTML.
+
+**Q : Et si l'entreprise range les commerciaux dans des sous-groupes AD ?**
+C'est géré : une recherche récursive (`LDAP_MATCHING_RULE_IN_CHAIN`) reconnaît un membre d'« Équipe Lyon » si ce groupe est dans « Commerciaux ». C'est testé sur Samba AD.
+
 **Q : Peut-on falsifier le journal ?**
 Pas via l'application : le modèle `AuditLog` lève une exception en cas de modification ou de suppression (testé). Au niveau base, il faudrait restreindre les droits SQL du compte applicatif (évolution possible).
 
@@ -144,9 +159,8 @@ Un fichier PHP versionné qui crée ou modifie les tables. Toute l'équipe obtie
 ## 4. Limites à assumer (honnêtement)
 
 Un jury apprécie que tu connaisses les limites de ton travail :
-- **Intégration du groupe :** le schéma n'est pas encore aligné avec l'application C# (noms de tables). Les scripts SQL sont prêts pour en discuter.
+- **Intégration du groupe :** le choix final du schéma commun reste une décision de groupe. Des vues SQL testées (`customers`, `invoice_lines`) permettent déjà à l'application C# d'utiliser ses noms de tables (voir `SCHEMA-COMMUN.md`).
 - **Nom du groupe AD des responsables :** à confirmer avec l'équipe SISR (paramètre `.env`).
-- **Groupes AD imbriqués** non pris en compte.
 - **Audit :** seules les écritures faites par cette application sont tracées. Une autre application écrivant dans la base devrait journaliser elle-même, ou il faudrait des triggers SQL.
 - **Jetons d'API :** valables 8 h maximum ; un retrait du groupe AD ne coupe donc pas immédiatement un jeton déjà délivré (révocation manuelle possible en supprimant ses jetons).
 
@@ -155,7 +169,7 @@ Un jury apprécie que tu connaisses les limites de ton travail :
 ## 5. Ce que tu dois avoir fait toi-même avant l'oral
 
 - [ ] Relire chaque fichier de `app/` et savoir l'expliquer sans notes.
-- [ ] Refaire seul l'exercice « ajouter un champ ville » (`GUIDE-LARAVEL.md` § 7), avec le test.
+- [ ] Faire seul les exercices de `EXERCICES.md` (corrections repliées), dont « ajouter un champ ville ».
 - [ ] Tester la connexion sur l'AD de ton équipe SISR et en faire une capture.
 - [ ] Répéter la démonstration du § 2 au moins deux fois, chronomètre en main.
-- [ ] Compléter le dossier de groupe : Gantt prévisionnel **et** réel, devis, comptes rendus de réunions.
+- [ ] Compléter le dossier de groupe à partir des modèles de `docs/dossier-projet/` : Gantt prévisionnel **et** réel, devis (hypothèses à valider), comptes rendus de réunions.

@@ -7,7 +7,8 @@ Ce document contient tout ce qu'il faut pour **installer, comprendre, exploiter 
 - [Guide Laravel pour débutants](GUIDE-LARAVEL.md) ;
 - [Plan de tests de sécurité](plan-tests-securite.md) et [rapport d'exécution](rapport-execution.md) ;
 - [Couverture](couverture.md) ;
-- requêtes d'audit [SQLite](requetes-audit.sql) et [MySQL](requetes-audit-mysql.sql).
+- requêtes d'audit [SQLite](requetes-audit.sql) et [MySQL](requetes-audit-mysql.sql) ;
+- [proposition de schéma commun](SCHEMA-COMMUN.md) avec les autres missions.
 
 ## Sommaire
 
@@ -37,14 +38,14 @@ Application web **Laravel** du projet InfoTools (BTS SIO, AP 2e année), mission
 
 | Exigence du cahier des charges | Réalisation | Preuve |
 |---|---|---|
-| Authentification via l'AD, accès réservé aux commerciaux | LDAP en PHP, contrôle des groupes AD `Commerciaux` / `Responsables` | tests sur un AD réel (LDAPS, STARTTLS) |
+| Authentification via l'AD, accès réservé aux commerciaux | LDAP en PHP, contrôle des groupes AD `Commerciaux` / `Responsables` (groupes imbriqués compris) | tests sur un AD réel (LDAPS, STARTTLS) |
 | Portail avec accueil sur les RDV à venir | `/dashboard` (+ historique `/rendez-vous`) | `PortalTest` |
 | Actions CRM de base sur les RDV et les (futurs) clients | portail + API : ajout, modification, suppression, recherche | `PortalCrudTest`, `ClientAppointmentCrudTest` |
 | Page des produits / récapitulatif des achats d'un client | `/produits`, `/clients/{id}/achats` | `PortalTest` |
 | Le responsable a accès à tout, chaque commercial à ses données | Policies + rôle déduit du groupe AD | `IdorTest`, `ManagerAccessTest` |
 | Tests ≥ 60 % sur l'API | **100 %** (vérifié par l'intégration continue) | `docs/rapport/couverture.log` |
-| Campagne de sécurité (IDOR, 422, throttling, journalisation) | 90 tests + attaques HTTP rejouées | [rapport d'exécution](rapport-execution.md) |
-| Logs d'audit BDD + 2 requêtes d'analyse | table `audit_logs`, trait `Auditable`, `audit:analyse` | `AuditLogTest`, `AuditQueriesTest` |
+| Campagne de sécurité (IDOR, 422, throttling, journalisation) | 94 tests + attaques HTTP rejouées | [rapport d'exécution](rapport-execution.md) |
+| Logs d'audit BDD + requêtes d'analyse | table `audit_logs` (dont accès refusés), trait `Auditable`, 3 requêtes (`audit:analyse`) | `AuditLogTest`, `AuditQueriesTest` |
 
 **Hors périmètre :**
 - l'application C# (mission 1), qui gère produits, stocks et facturation ;
@@ -151,6 +152,7 @@ app/Http/Controllers/Api/   JSON : Auth, Client, Appointment, Product
 app/Http/Controllers/Web/   pages : Auth, Portal, Client, Appointment
 app/Http/Requests/          validation (partagée web / API)
 app/Http/Resources/         format JSON de l'API (champs exposés)
+app/Http/Middleware/        SecurityHeaders (en-têtes de sécurité HTTP)
 app/Models/                 User, Client, Appointment, Product, Purchase, AuditLog
 app/Models/Concerns/        trait Auditable (audit automatique)
 app/Policies/               droits (propriétaire / responsable)
@@ -158,8 +160,9 @@ app/Services/               AuditLogger, CommercialAuthService, Ldap/*
 config/ldap.php             paramètres AD          lang/fr/   traductions
 resources/views/            Blade (gabarit, pages, formulaires, erreurs, pagination)
 routes/                     web.php, api.php, console.php (audit:export, audit:analyse)
-database/                   migrations, factories, seeders, sql/ (scripts MySQL)
-tests/                      Unit, Feature (90 tests)
+database/                   migrations, factories, seeders, sql/ (schéma, jeu d'essai, vues pour le C#)
+public/js/confirm.js        confirmation des suppressions (compatible CSP)
+tests/                      Unit, Feature (94 tests)
 scripts/                    campagne de tests, preuves HTTP, AD de test (Samba)
 .github/workflows/          intégration continue
 docs/                       documentation, rapports, captures
@@ -237,7 +240,8 @@ Le détail des colonnes est dans `database/migrations/2026_10_14_000002_create_c
 
 **Scripts SQL pour le groupe** (missions 1, 3 et 4) :
 - `database/sql/schema-mysql.sql` : le schéma ;
-- `database/sql/jeu-essai-mysql.sql` : le jeu d'essai.
+- `database/sql/jeu-essai-mysql.sql` : le jeu d'essai ;
+- `database/sql/vues-compatibilite-mission1.sql` : vues `customers` (lecture et écriture), `invoice_lines` et `customer_revenue` pour l'application C#, vérifiées sur MySQL par `SharedSchemaTest`. Proposition complète : [SCHEMA-COMMUN.md](SCHEMA-COMMUN.md).
 
 Les deux ont été importés avec succès dans une base vierge. Laravel, lui, utilise les migrations.
 
@@ -263,7 +267,7 @@ sequenceDiagram
 
 - **Le mot de passe n'est jamais stocké** : il est vérifié par l'AD à chaque connexion.
 - **Le compte local est resynchronisé à chaque connexion** (nom, email, rôle) : retirer quelqu'un du groupe AD lui retire l'accès dès sa prochaine connexion.
-- **Seuls les groupes directs** (`memberOf`) sont lus.
+- **Groupes imbriqués pris en compte :** une recherche récursive (`LDAP_MATCHING_RULE_IN_CHAIN`, OID 1.2.840.113556.1.4.1941) reconnaît un membre d'« Equipe Lyon » si ce groupe est membre de « Commerciaux ». Si l'annuaire ne gère pas cette règle, le code revient à `memberOf` (groupes directs).
 - **Chiffrement obligatoire :** un AD refuse la connexion en clair (« Transport encryption required »). Il faut `ldaps://`, ou `ldap://` avec `LDAP_TLS=true`, plus `LDAP_CA_CERT` si l'autorité est interne.
 
 **Vérifier depuis le serveur web** (paquet `ldap-utils`) :
@@ -381,7 +385,8 @@ Liste complète : `php artisan route:list --except-vendor`.
 | Bind LDAP anonyme | mot de passe vide refusé | `LdapRoleTest` |
 | Fixation de session | `session()->regenerate()` | — |
 | Jeton d'API volé ou oublié | expiration au bout de 8 h, révocation à la déconnexion | `AuthTest` |
-| Répudiation | journal d'audit immuable, connexions tracées | `AuditLogTest` |
+| Répudiation, reconnaissance | journal d'audit immuable : connexions **et accès refusés** (`ACCESS_DENIED`) tracés | `AuditLogTest`, `preuves-http.log` § 5 |
+| Clickjacking, scripts injectés, fuite d'URL | en-têtes `X-Frame-Options`, CSP `script-src 'self'`, `nosniff`, `Referrer-Policy`, HSTS (middleware `SecurityHeaders`) ; HTTPS forcé en production | `SecurityHeadersTest` |
 | Fuite d'informations | `APP_DEBUG=false`, ressources API (aucune colonne technique exposée), champs cachés hors audit | `ApiResourcesTest` |
 
 ---
@@ -391,7 +396,7 @@ Liste complète : `php artisan route:list --except-vendor`.
 **Colonnes de `audit_logs` :**
 - `user_id` : auteur de l'action ;
 - `table_name` et `row_id` : ligne concernée ;
-- `action` : `INSERT`, `UPDATE`, `DELETE`, `LOGIN`, `LOGIN_FAILED` ou `LOGOUT` ;
+- `action` : `INSERT`, `UPDATE`, `DELETE`, `LOGIN`, `LOGIN_FAILED`, `LOGOUT` ou `ACCESS_DENIED` ;
 - `changed` : valeurs en JSON ;
 - `ip` ;
 - `created_at`.
@@ -400,7 +405,8 @@ Liste complète : `php artisan route:list --except-vendor`.
 - INSERT : `{"after": …}` ;
 - UPDATE : `{"before": …, "after": …}`, avec les colonnes modifiées seulement ;
 - DELETE : `{"before": …}` ;
-- LOGIN_FAILED : `{"username": …}`, jamais le mot de passe.
+- LOGIN_FAILED : `{"username": …}`, jamais le mot de passe ;
+- ACCESS_DENIED : `{"ability": "update"}`, l'action refusée par une Policy (écrit par `Gate::after` dans `AppServiceProvider`).
 
 **Fonctionnement :**
 - `use Auditable;` sur un modèle (`Client`, `Appointment`, `Product`, `Purchase`) branche ses événements Eloquent sur `AuditLogger`.
@@ -410,7 +416,7 @@ Liste complète : `php artisan route:list --except-vendor`.
 **Limite :** seules les écritures faites par cette application sont tracées. Si une autre application (C#) écrit dans la même base, elle doit journaliser elle-même, ou il faut ajouter des triggers SQL.
 
 **Commandes :**
-- `php artisan audit:analyse` affiche les 2 requêtes d'analyse (RDV modifiés plus de 2 fois par semaine, suppressions par utilisateur) ;
+- `php artisan audit:analyse` affiche les 3 requêtes d'analyse : RDV modifiés plus de 2 fois par semaine, suppressions par utilisateur, tentatives d'accès refusées par utilisateur (détection d'IDOR) ;
 - `php artisan audit:export [fichier.csv]` exporte le journal en CSV.
 
 Les requêtes elles-mêmes sont dans `docs/requetes-audit.sql` (SQLite) et `docs/requetes-audit-mysql.sql`.
@@ -421,7 +427,7 @@ Les requêtes elles-mêmes sont dans `docs/requetes-audit.sql` (SQLite) et `docs
 
 | Commande | Rôle |
 |---|---|
-| `php artisan test` | 86 tests (+ 4 tests AD réel, ignorés sans annuaire) |
+| `php artisan test` | 88 tests (+ 1 propre à MySQL et 5 sur AD réel, ignorés sans eux) |
 | `php artisan test --filter=IdorTest` | un seul fichier |
 | `composer test:coverage` | couverture (pcov ou Xdebug), échoue sous 60 %, rapport HTML dans `docs/rapport/couverture/` |
 | `./scripts/run-security-campaign.sh` | campagne complète, logs dans `docs/rapport/` |
@@ -465,7 +471,7 @@ cp .env.example .env && php artisan key:generate
 ```
 
 Puis édite `.env` :
-- `APP_ENV=production`, **`APP_DEBUG=false`**, `APP_URL=https://…` ;
+- `APP_ENV=production`, **`APP_DEBUG=false`**, `APP_URL=https://…`, `SESSION_SECURE_COOKIE=true` (cookie envoyé seulement en HTTPS) ;
 - `LDAP_FAKE=false`, `LDAP_HOST=ldaps://…`, `LDAP_CA_CERT=…` ;
 - la base de données.
 
@@ -553,8 +559,7 @@ git pull && composer install --no-dev --optimize-autoloader && php artisan migra
 
 | Limite | Évolution proposée |
 |---|---|
-| Schéma (`clients`, `purchases`) pas encore aligné avec l'application C# (mission 1) | décision de groupe ; les scripts `database/sql/` servent de base commune |
-| Groupes AD imbriqués non lus | filtre `LDAP_MATCHING_RULE_IN_CHAIN` (OID 1.2.840.113556.1.4.1941) |
+| Choix définitif du schéma commun avec l'application C# | décision de groupe : vues déjà prêtes et testées (option A) ou renommage (option B), voir [SCHEMA-COMMUN.md](SCHEMA-COMMUN.md) |
 | Nom du groupe AD des responsables non confirmé | régler `LDAP_MANAGER_GROUP` |
-| Audit limité aux écritures de cette application | triggers SQL |
+| Audit limité aux écritures de cette application | l'application C# écrit dans `audit_logs` au même format (exemple dans SCHEMA-COMMUN.md), ou triggers SQL |
 | Historique API limité aux 100 derniers RDV | pagination si le volume augmente |

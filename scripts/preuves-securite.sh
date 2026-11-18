@@ -61,6 +61,9 @@ echo
 echo "Aucune ligne UPDATE/DELETE sur le client $BOB_CLIENT n'a été écrite par les tentatives refusées :"
 php artisan tinker --execute "echo App\Models\AuditLog::where(['table_name' => 'clients', 'row_id' => $BOB_CLIENT])->whereIn('action', ['UPDATE', 'DELETE'])->count(), ' ligne(s)', PHP_EOL;"
 echo
+echo "Tentatives refusées d'alice.martin enregistrées (ACCESS_DENIED) :"
+php artisan tinker --execute 'foreach (App\Models\AuditLog::where("action", "ACCESS_DENIED")->whereHas("user", fn ($q) => $q->where("username", "alice.martin"))->get() as $l) { echo $l->created_at, " | ", $l->table_name, "#", $l->row_id, " | ", json_encode($l->changed), PHP_EOL; }'
+echo
 echo "=== 6. REQUÊTES D'ANALYSE DU JOURNAL ==="
 php artisan audit:analyse
 } 2>&1 | tee "$OUT"
