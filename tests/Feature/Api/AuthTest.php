@@ -1,0 +1,64 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\AuditLog;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class AuthTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_commercial_can_login_and_receives_token(): void
+    {
+        $this->postJson('/api/login', ['username' => 'alice.martin', 'password' => 'password'])
+            ->assertOk()
+            ->assertJsonStructure(['token', 'user' => ['id', 'name', 'username']]);
+
+        $this->assertDatabaseHas('users', ['username' => 'alice.martin']);
+    }
+
+    public function test_wrong_password_is_rejected(): void
+    {
+        $this->postJson('/api/login', ['username' => 'alice.martin', 'password' => 'nope'])
+            ->assertStatus(401);
+    }
+
+    public function test_user_outside_commercial_group_is_rejected(): void
+    {
+        // inconnu de l'annuaire simulé = hors groupe commerciaux
+        $this->postJson('/api/login', ['username' => 'intrus', 'password' => 'password'])
+            ->assertStatus(401);
+
+        $this->assertDatabaseMissing('users', ['username' => 'intrus']);
+    }
+
+    public function test_protected_routes_require_authentication(): void
+    {
+        $this->getJson('/api/me')->assertStatus(401);
+        $this->getJson('/api/clients')->assertStatus(401);
+        $this->getJson('/api/products')->assertStatus(401);
+    }
+
+    public function test_me_returns_authenticated_user(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/me')->assertOk()->assertJsonPath('id', $user->id);
+    }
+
+    public function test_logout_revokes_tokens_and_is_audited(): void
+    {
+        $token = $this->postJson('/api/login', ['username' => 'alice.martin', 'password' => 'password'])
+            ->json('token');
+
+        $this->withToken($token)->postJson('/api/logout')->assertOk();
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+        $this->assertTrue(AuditLog::where('action', 'auth.logout')->exists());
+    }
+}
