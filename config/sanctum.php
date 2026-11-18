@@ -50,7 +50,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Un jeton d'API (appli mobile) expire après 8 h (une journée de travail) : un jeton
+    // volé ou oublié sur un téléphone ne reste pas valable indéfiniment.
+    'expiration' => (int) env('SANCTUM_EXPIRATION', 480),
 
     /*
     |--------------------------------------------------------------------------

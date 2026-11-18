@@ -11,7 +11,7 @@ Ce rapport rassemble les résultats de la campagne définie dans le [plan de tes
 | 2. Validation serveur (422, injection, XSS) | ✅ 422 avec messages en français | `preuves-http.log` § 2, `ValidationTest` |
 | 3. Limitation de débit | ✅ 6e connexion en une minute → 429 + `Retry-After: 60` | `preuves-http.log` § 4, `ThrottlingTest` |
 | 4. Journalisation | ✅ INSERT/UPDATE/DELETE et connexions tracés ; aucune trace pour les actions refusées | `preuves-http.log` § 5 et 6, `AuditLogTest` |
-| ≥ 3 tests automatisés (IDOR, validation, throttling) | ✅ 20 tests dédiés (10 IDOR, 8 validation, 2 throttling), 89 au total | [`rapport/tous-les-tests.log`](rapport/tous-les-tests.log) |
+| ≥ 3 tests automatisés (IDOR, validation, throttling) | ✅ 20 tests dédiés (10 IDOR, 8 validation, 2 throttling), 90 au total | [`rapport/tous-les-tests.log`](rapport/tous-les-tests.log) |
 | Authentification par l'Active Directory | ✅ prouvée sur un AD réel (LDAPS et STARTTLS) | [`rapport/test-ad-reel.log`](rapport/test-ad-reel.log) |
 | 2 requêtes d'analyse de l'audit + export | ✅ résultats attendus sur le jeu d'essai (SQLite et MySQL) | `preuves-http.log` § 6, `AuditQueriesTest` |
 
@@ -21,9 +21,9 @@ Ce rapport rassemble les résultats de la campagne définie dans le [plan de tes
 
 | Exécution | Environnement | Résultat |
 |---|---|---|
-| Intégration continue GitHub Actions (référence) | PHP 8.4, **Pest**, SQLite + pcov | 85 tests ✅, 4 ignorés (AD), **couverture 100,0 %** |
-| Intégration continue GitHub Actions | PHP 8.4, Pest, **MySQL 8.0** | 85 tests ✅ |
-| Pré-validation locale | PHP 8.3, PHPUnit 12, SQLite / MariaDB 10.11, pcov | 85 tests ✅ sur les deux bases, couverture 100 % |
+| Intégration continue GitHub Actions (référence) | PHP 8.4, **Pest**, SQLite + pcov | 86 tests ✅, 4 ignorés (AD), **couverture 100,0 %** |
+| Intégration continue GitHub Actions | PHP 8.4, Pest, **MySQL 8.0** | 86 tests ✅ |
+| Pré-validation locale | PHP 8.3, PHPUnit 12, SQLite / MariaDB 10.11, pcov | 86 tests ✅ sur les deux bases, couverture 100 % |
 | Test d'intégration AD | Samba 4.19 AD DC (domaine `corp.local`), LDAPS 636 et STARTTLS 389 | 4 tests ✅ |
 | Échanges HTTP réels | `php artisan serve` + `curl`, jeu d'essai, annuaire simulé | toutes les réponses conformes |
 
@@ -43,12 +43,12 @@ Détail de l'environnement : [`rapport/environnement.txt`](rapport/environnement
 | Requêtes d'analyse, export CSV, commande `audit:analyse` | `AuditQueriesTest` | 4 | 0 |
 | Erreurs de l'API en français (401/403/404/422) | `ApiErrorsTest` | 3 | 0 |
 | Format des réponses de l'API (ressources) | `ApiResourcesTest` | 3 | 0 |
-| Authentification AD (annuaire simulé et règles de groupes) | `AuthTest`, `CommercialAuthServiceTest`, `LdapRoleTest` | 13 | 0 |
+| Authentification AD (annuaire simulé, règles de groupes, expiration des jetons) | `AuthTest`, `CommercialAuthServiceTest`, `LdapRoleTest` | 14 | 0 |
 | Authentification sur AD réel | `LdapIntegrationTest` | 4 | 0 (exécuté sur Samba AD) |
 | CRUD API, recherche, historique | `ClientAppointmentCrudTest`, `ProductApiTest`, `SearchAndHistoryTest` | 12 | 0 |
 | Portail web | `PortalTest`, `PortalCrudTest` | 14 | 0 |
 | Policies (unitaires) | `PoliciesTest` | 2 | 0 |
-| **Total** | | **89** | **0** |
+| **Total** | | **90** | **0** |
 
 ## 4. Extraits des preuves HTTP
 
