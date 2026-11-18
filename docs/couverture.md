@@ -23,5 +23,10 @@ Toutes les méthodes publiques de ces classes sont exécutées par au moins un t
 | `database/` (migrations, seeders, factories) | Exclus par le cahier des charges. |
 | `Models\*` | Hors périmètre API ; leur comportement (scopes, cascade, audit) est vérifié indirectement par les tests API. |
 
+## Résultat
+
+**100 %** des lignes du périmètre couvertes (74 tests) : chaque classe listée ci-dessus est à 100 %.
+Détail : [`rapport/couverture.log`](rapport/couverture.log) et `rapport/couverture/index.html`.
+
 ## Preuve
 Après `composer test:coverage` : rapport HTML dans `docs/rapport/couverture/index.html` (capture du tableau récapitulatif à joindre au dossier) et total affiché dans `docs/rapport/couverture.log`.
