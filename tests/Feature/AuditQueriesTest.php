@@ -16,7 +16,9 @@ class AuditQueriesTest extends TestCase
 
     private function queries(): array
     {
-        $sql = preg_replace('/^--.*$/m', '', file_get_contents(base_path('docs/requetes-audit.sql')));
+        // la semaine se calcule différemment selon le moteur : un fichier par moteur
+        $file = DB::getDriverName() === 'sqlite' ? 'requetes-audit.sql' : 'requetes-audit-mysql.sql';
+        $sql = preg_replace('/^--.*$/m', '', file_get_contents(base_path('docs/'.$file)));
 
         return array_values(array_filter(array_map('trim', explode(';', $sql))));
     }
