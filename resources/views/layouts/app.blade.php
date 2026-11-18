@@ -30,6 +30,7 @@
         .pagination{display:flex;gap:1rem;justify-content:center;margin-top:1rem;color:#666}
         @media (max-width:640px){nav{flex-wrap:wrap;gap:.6rem} nav .sp{display:none} main{margin-top:1rem}}
     </style>
+    <script src="{{ asset('js/confirm.js') }}" defer></script>
 </head>
 <body>
 {{-- @auth : ce bloc ne s'affiche que si un utilisateur est connecté --}}

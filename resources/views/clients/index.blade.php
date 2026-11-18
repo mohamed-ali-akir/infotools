@@ -30,7 +30,7 @@
                     <a href="{{ route('clients.purchases', $c) }}">Achats</a>
                     <a href="{{ route('appointments.create', ['client_id' => $c->id]) }}">RDV</a>
                     <a href="{{ route('clients.edit', $c) }}">Modifier</a>
-                    <form method="POST" action="{{ route('clients.destroy', $c) }}" onsubmit="return confirm('Supprimer ce client, ses RDV et ses achats ?')">
+                    <form method="POST" action="{{ route('clients.destroy', $c) }}" data-confirm="Supprimer ce client, ses RDV et ses achats ?">
                         @csrf @method('DELETE')<button>Supprimer</button>
                     </form>
                 </div></td></tr>
