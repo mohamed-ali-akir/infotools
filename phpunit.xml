@@ -11,7 +11,8 @@
             <directory>tests/Feature</directory>
         </testsuite>
     </testsuites>
-    <!-- Couverture mesurée sur le périmètre API uniquement (vues, seeders, migrations exclus) -->
+    <!-- Couverture mesurée sur le périmètre API uniquement (vues, seeders, migrations exclus).
+         Justification des inclusions / exclusions : docs/couverture.md -->
     <source>
         <include>
             <directory>app/Http/Controllers/Api</directory>
@@ -19,6 +20,10 @@
             <directory>app/Policies</directory>
             <directory>app/Services</directory>
         </include>
+        <exclude>
+            <!-- Dialogue réseau avec le contrôleur de domaine : testé manuellement sur l'AD réel -->
+            <file>app/Services/Ldap/LdapAuthenticator.php</file>
+        </exclude>
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
