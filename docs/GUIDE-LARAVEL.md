@@ -139,7 +139,7 @@ php artisan migrate:fresh --seed   # recrée la base avec le jeu d'essai
 ```
 
 ```bash
-php artisan test                   # lance les tests (86, + 4 sur AD réel)
+php artisan test                   # lance les tests (88 ; + MySQL et AD réel s'ils sont disponibles)
 ```
 
 ```bash
@@ -159,7 +159,7 @@ php artisan audit:export           # export CSV du journal d'audit
 ```
 
 ```bash
-php artisan audit:analyse          # résultats des 2 requêtes d'analyse du journal
+php artisan audit:analyse          # résultats des 3 requêtes d'analyse du journal
 ```
 
 ```bash

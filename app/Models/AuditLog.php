@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 /**
@@ -22,6 +23,12 @@ class AuditLog extends Model
 
     // changed est stocké en JSON en base ; le cast 'array' le convertit en tableau PHP
     protected $casts = ['changed' => 'array', 'created_at' => 'datetime'];
+
+    /** Auteur de l'action (null pour un échec de connexion). */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     protected static function booted(): void
     {

@@ -14,13 +14,15 @@ Application **Laravel** du projet InfoTools (BTS SIO, AP 2e année) :
 | [Documentation technique](docs/DOC-TECHNIQUE.md) | développeurs, administrateurs | architecture, installation, `.env`, base, AD, API, sécurité, mise en production, dépannage |
 | [Guide Laravel pour débutants](docs/GUIDE-LARAVEL.md) | camarades qui découvrent Laravel | trajet d'une requête dans le code, lexique, exercice |
 | [Rapport d'exécution des tests](docs/rapport-execution.md) | jury | campagne de sécurité, couverture, preuves (`docs/rapport/`) |
-| [Préparation à l'oral](docs/PREPARATION-ORAL.md) | moi | démonstration, questions du jury, limites |
+| [Préparation à l'oral](docs/PREPARATION-ORAL.md) et [exercices](docs/EXERCICES.md) | moi, camarades | démonstration, questions du jury, exercices corrigés |
+| [Schéma commun](docs/SCHEMA-COMMUN.md) | groupe (missions 1 à 4) | une base partagée, vues pour l'application C#, décisions à prendre |
+| [Dossier de projet](docs/dossier-projet/) | groupe | modèles : Gantt, compte rendu de réunion, devis de la mission 2 |
 
 Les versions PDF de ces documents sont dans [`docs/pdf/`](docs/pdf/). Tout le code est commenté en français.
 
 ## Fonctionnalités
 
-- **Connexion par l'Active Directory** (LDAPS / STARTTLS), réservée aux groupes `Commerciaux` et `Responsables`. Testée sur un vrai contrôleur de domaine.
+- **Connexion par l'Active Directory** (LDAPS / STARTTLS), réservée aux groupes `Commerciaux` et `Responsables`, sous-groupes compris. Testée sur un vrai contrôleur de domaine.
 - **Accueil** avec les rendez-vous à venir, **historique** des rendez-vous passés.
 - **Rendez-vous, clients et prospects** : ajout, modification, suppression, recherche et filtre.
 - **Catalogue des produits** et **récapitulatif des achats** d'un client.
@@ -30,7 +32,8 @@ Les versions PDF de ces documents sont dans [`docs/pdf/`](docs/pdf/). Tout le co
   - validation serveur ;
   - limitation de débit ;
   - jetons d'API expirant après 8 h ;
-  - **journal d'audit** de chaque création, modification et suppression, avec les valeurs avant/après.
+  - en-têtes de sécurité HTTP (CSP…) ;
+  - **journal d'audit** de chaque création, modification et suppression (avec les valeurs avant/après) et de chaque tentative d'accès refusée.
 
 ## Démarrage rapide (Laravel Herd, SQLite)
 
@@ -64,7 +67,7 @@ Pour le vrai AD, la configuration et la mise en production, voir la [documentati
 
 | Indicateur | Valeur |
 |---|---|
-| Tests automatisés | 90 : 86 partout, plus 4 sur un AD réel |
+| Tests automatisés | 94 : 88 partout, 1 sur MySQL (vues partagées), 5 sur un AD réel |
 | Couverture du périmètre API | **100 %** (exigence : 60 %) |
 | Bases de données vérifiées | SQLite, MySQL 8, MariaDB 10.11 |
 | Intégration continue | GitHub Actions à chaque push (PHP 8.4, Pest, SQLite + MySQL) |
@@ -77,6 +80,6 @@ Pour le vrai AD, la configuration et la mise en production, voir la [documentati
 | `composer test:coverage` | couverture (pcov ou Xdebug) |
 | `./scripts/run-security-campaign.sh` | campagne de tests, logs dans `docs/rapport/` |
 | `./scripts/preuves-securite.sh` | attaques réelles contre l'application lancée |
-| `php artisan audit:analyse` | résultats des 2 requêtes d'analyse de l'audit |
+| `php artisan audit:analyse` | résultats des 3 requêtes d'analyse de l'audit |
 | `php artisan audit:export` | export CSV du journal d'audit |
 | `php artisan route:list --except-vendor` | toutes les routes |

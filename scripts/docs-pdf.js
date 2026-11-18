@@ -14,6 +14,11 @@ const files = {
   'plan-tests-securite.md': 'Plan de tests de sécurité',
   'GUIDE-LARAVEL.md': 'Guide Laravel',
   'PREPARATION-ORAL.md': 'Préparation à l\'oral',
+  'EXERCICES.md': 'Exercices de maîtrise du code',
+  'SCHEMA-COMMUN.md': 'Proposition de schéma commun',
+  'dossier-projet/GANTT.md': 'Gantt mission 2',
+  'dossier-projet/DEVIS-MISSION2.md': 'Devis mission 2',
+  'dossier-projet/MODELE-COMPTE-RENDU.md': 'Modèle de compte rendu',
 };
 const css = `
   body{font-family:'DejaVu Sans',Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#1d1d1f;margin:0}
@@ -35,19 +40,20 @@ const css = `
     let md = fs.readFileSync(path.join(DOCS, file), 'utf8');
     // blocs mermaid -> <div class="mermaid"> ; liens .md internes -> texte
     md = md.replace(/```mermaid\n([\s\S]*?)```/g, (_, c) => `<div class="mermaid">\n${c}</div>`);
+    md = md.replace(/<details>/g, '<details open>'); // corrections dépliées dans le PDF
     const body = marked.parse(md);
     const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><base href="file://${DOCS}/">
       <title>${title}</title><style>${css}</style></head><body>${body}
       <script src="file://${MERMAID}"></script>
       <script>mermaid.initialize({startOnLoad:false,theme:'neutral'});mermaid.run().then(()=>document.body.dataset.ready=1).catch(e=>{document.body.dataset.ready=1;document.body.dataset.err=e.message});</script>
       </body></html>`;
-    const tmp = path.join(__dirname, file + '.html');
+    const tmp = path.join(__dirname, path.basename(file) + '.html');
     fs.writeFileSync(tmp, html);
     const p = await b.newPage();
     await p.goto('file://' + tmp);
     await p.waitForFunction(() => document.body.dataset.ready, null, { timeout: 30000 });
     const err = await p.evaluate(() => document.body.dataset.err || '');
-    const out = path.join(OUT, file.replace('.md', '.pdf'));
+    const out = path.join(OUT, path.basename(file).replace('.md', '.pdf'));
     await p.pdf({ path: out, format: 'A4', margin: { top: '16mm', bottom: '16mm', left: '14mm', right: '14mm' },
       displayHeaderFooter: true, headerTemplate: '<span></span>',
       footerTemplate: `<div style="font-size:8px;width:100%;text-align:center;color:#888">CRM InfoTools – ${title} – page <span class="pageNumber"></span>/<span class="totalPages"></span></div>`,
