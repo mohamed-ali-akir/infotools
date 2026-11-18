@@ -1,3 +1,4 @@
+{{-- Catalogue produits (PortalController::products). $products->links() affiche la pagination. --}}
 @extends('layouts.app')
 @section('title', 'Produits')
 @section('content')

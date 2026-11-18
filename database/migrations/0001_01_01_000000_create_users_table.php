@@ -4,6 +4,10 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/*
+| Fichier fourni par Laravel : tables users, password_reset_tokens et sessions
+| (les sessions du portail web sont stockées en base).
+*/
 return new class extends Migration
 {
     /**

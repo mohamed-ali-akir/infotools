@@ -12,18 +12,24 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
-/** Ajout / modification / suppression des RDV depuis le portail. */
+/**
+ * Ajout / modification / suppression des RDV depuis le portail.
+ * URL en français (/rendez-vous) mais noms de routes en anglais (appointments.*),
+ * voir routes/web.php.
+ */
 class AppointmentController extends Controller
 {
+    /** GET /rendez-vous/create?client_id=… → formulaire (client présélectionné si fourni) */
     public function create(Request $request): View
     {
         return view('appointments.form', [
             'appointment' => new Appointment(['client_id' => $request->integer('client_id') ?: null]),
+            // la liste déroulante ne propose que les clients visibles par l'utilisateur
             'clients' => Client::visibleTo($request->user())->orderBy('name')->get(['id', 'name', 'company']),
         ]);
     }
 
-    /** Le RDV est attribué au commercial qui suit le client. */
+    /** POST /rendez-vous → le RDV est attribué au commercial qui suit le client */
     public function store(StoreAppointmentRequest $request): RedirectResponse
     {
         $client = Client::findOrFail($request->validated('client_id'));
@@ -32,13 +38,16 @@ class AppointmentController extends Controller
         return redirect()->route('dashboard')->with('status', 'Rendez-vous créé.');
     }
 
+    /** GET /rendez-vous/{appointment}/edit */
     public function edit(Appointment $appointment): View
     {
         Gate::authorize('update', $appointment);
 
+        // pas de liste de clients : le client d'un RDV existant ne se change pas
         return view('appointments.form', ['appointment' => $appointment, 'clients' => collect()]);
     }
 
+    /** PUT /rendez-vous/{appointment} */
     public function update(UpdateAppointmentRequest $request, Appointment $appointment): RedirectResponse
     {
         $appointment->update($request->validated());
@@ -46,6 +55,7 @@ class AppointmentController extends Controller
         return redirect()->route('dashboard')->with('status', 'Rendez-vous modifié.');
     }
 
+    /** DELETE /rendez-vous/{appointment} */
     public function destroy(Appointment $appointment): RedirectResponse
     {
         Gate::authorize('delete', $appointment);

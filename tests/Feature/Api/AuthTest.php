@@ -8,6 +8,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
+/**
+ * Connexion à l'API : jeton délivré, refus des mauvais identifiants et des non-commerciaux,
+ * routes protégées (401 sans jeton), déconnexion qui révoque le jeton.
+ */
 class AuthTest extends TestCase
 {
     use RefreshDatabase;

@@ -6,6 +6,12 @@ use App\Models\Client;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/**
+ * FACTORY = un « générateur de fausses données » pour un modèle, utilisé par les tests
+ * et le seeder : Appointment::factory()->create() insère une ligne réaliste en base.
+ * fake() fournit des valeurs aléatoires (noms, emails...) grâce à la bibliothèque Faker.
+ * On peut forcer des valeurs : Appointment::factory()->create(['subject' => 'Démo']).
+ */
 class AppointmentFactory extends Factory
 {
     public function definition(): array

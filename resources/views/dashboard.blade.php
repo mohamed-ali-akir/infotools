@@ -1,3 +1,4 @@
+{{-- Accueil (PortalController::dashboard) : RDV à venir + actions Modifier / Supprimer. --}}
 @extends('layouts.app')
 @section('title', 'Accueil')
 @section('content')
@@ -7,6 +8,7 @@
         <a class="btn" href="{{ route('appointments.create') }}">Nouveau RDV</a></div>
     <table>
         <tr><th>Date</th><th>Objet</th><th>Client</th>@if($user->isManager())<th>Commercial</th>@endif<th></th></tr>
+        {{-- @forelse = @foreach avec un bloc @empty si la liste est vide --}}
         @forelse ($appointments as $a)
             <tr>
                 <td><strong>{{ $a->starts_at->format('d/m/Y H:i') }}</strong></td>
@@ -15,6 +17,7 @@
                 @if($user->isManager())<td>{{ $a->user->name }}</td>@endif
                 <td><div class="actions">
                     <a href="{{ route('appointments.edit', $a) }}">Modifier</a>
+                    {{-- Un formulaire HTML ne connaît que GET et POST : @method('DELETE') indique à Laravel la vraie méthode --}}
                     <form method="POST" action="{{ route('appointments.destroy', $a) }}" onsubmit="return confirm('Supprimer ce rendez-vous ?')">
                         @csrf @method('DELETE')<button>Supprimer</button>
                     </form>

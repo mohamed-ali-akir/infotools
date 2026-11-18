@@ -1,3 +1,12 @@
+{{--
+    GABARIT COMMUN (layout) de toutes les pages du portail : en-tête, menu, styles.
+    BLADE = le moteur de templates de Laravel (fichiers .blade.php) :
+      {{ $variable }}        affiche une valeur en l'ÉCHAPPANT (protection XSS : <script> devient &lt;script&gt;)
+      @if / @foreach / ...   structures de contrôle
+      @yield('content')      emplacement rempli par chaque page avec @section('content')
+      commentaire Blade    s'écrit entre « {{-- » et « -- }} » sans l'espace ; jamais envoyé au navigateur
+    Une page l'utilise avec @extends('layouts.app').
+--}}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -18,6 +27,7 @@
     </style>
 </head>
 <body>
+{{-- @auth : ce bloc ne s'affiche que si un utilisateur est connecté --}}
 @auth
     <nav>
         <strong>CRM</strong>
@@ -26,10 +36,12 @@
         <a href="{{ route('products') }}">Produits</a>
         <span class="sp"></span>
         <span>{{ auth()->user()->name }} ({{ auth()->user()->role }})</span>
+        {{-- @csrf ajoute un jeton caché qui prouve que le formulaire vient bien de notre site (anti-CSRF) --}}
         <form method="POST" action="{{ route('logout') }}">@csrf<button>Déconnexion</button></form>
     </nav>
 @endauth
 <main>
+    {{-- message « flash » envoyé par un contrôleur avec ->with('status', '...') --}}
     @if (session('status'))<p class="card ok">{{ session('status') }}</p>@endif
     @yield('content')
 </main>

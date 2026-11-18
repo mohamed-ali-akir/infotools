@@ -1,5 +1,11 @@
 <?php
 
+/*
+| Configuration Active Directory. Les valeurs viennent du fichier .env (env(...)) ;
+| le 2e argument de env() est la valeur par défaut. Lecture dans le code : config('ldap.host').
+| Après une modification du .env : php artisan config:clear
+*/
+
 return [
     // URI complète avec le port. Recommandé en production : ldaps://dc01.corp.local:636
     'host' => env('LDAP_HOST', 'ldap://localhost:389'),

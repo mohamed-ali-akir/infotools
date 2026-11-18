@@ -4,6 +4,10 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/*
+| Table des jetons d'API (Laravel Sanctum) : un jeton par connexion à l'API (application mobile).
+| Fichier fourni par Sanctum, non modifié.
+*/
 return new class extends Migration
 {
     /**

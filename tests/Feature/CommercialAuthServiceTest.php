@@ -9,6 +9,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
 
+/**
+ * Service de connexion testé seul. L'annuaire est remplacé par un MOCK (faux objet
+ * programmé avec Mockery) : on décide ce qu'il renvoie pour tester chaque cas.
+ */
 class CommercialAuthServiceTest extends TestCase
 {
     use RefreshDatabase;
