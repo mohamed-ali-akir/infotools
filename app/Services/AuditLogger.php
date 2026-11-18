@@ -18,7 +18,7 @@ class AuditLogger
     /**
      * Écrit une ligne dans audit_logs (qui / quand / quoi / avant → après).
      *
-     * @param  string  $action  INSERT, UPDATE, DELETE, LOGIN, LOGIN_FAILED ou LOGOUT
+     * @param  string  $action  INSERT, UPDATE, DELETE, LOGIN, LOGIN_FAILED, LOGOUT ou ACCESS_DENIED
      * @param  Model|null  $model  la ligne concernée (donne table_name et row_id)
      * @param  array|null  $changed  ['before' => [...], 'after' => [...]]
      * @param  int|null  $userId  par défaut : l'utilisateur connecté

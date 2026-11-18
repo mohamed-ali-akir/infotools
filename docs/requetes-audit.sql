@@ -21,3 +21,14 @@ LEFT JOIN users u ON u.id = a.user_id
 WHERE a.action = 'DELETE'
 GROUP BY a.user_id, u.name
 ORDER BY nb_suppressions DESC;
+
+-- 3) Tentatives d'accès refusées par utilisateur (détection des tentatives d'IDOR)
+SELECT a.user_id,
+       u.name AS utilisateur,
+       COUNT(*) AS nb_refus,
+       MAX(a.created_at) AS derniere_tentative
+FROM audit_logs a
+LEFT JOIN users u ON u.id = a.user_id
+WHERE a.action = 'ACCESS_DENIED'
+GROUP BY a.user_id, u.name
+ORDER BY nb_refus DESC;

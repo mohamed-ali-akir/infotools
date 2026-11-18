@@ -70,7 +70,7 @@ return new class extends Migration
             $table->unsignedBigInteger('user_id')->nullable()->index(); // pas de FK : le journal survit à l'utilisateur
             $table->string('table_name', 64)->nullable();
             $table->unsignedBigInteger('row_id')->nullable();
-            $table->string('action', 16)->index(); // INSERT | UPDATE | DELETE | LOGIN | LOGIN_FAILED | LOGOUT
+            $table->string('action', 16)->index(); // INSERT | UPDATE | DELETE | LOGIN | LOGIN_FAILED | LOGOUT | ACCESS_DENIED
             $table->json('changed')->nullable();   // {"before": {...}, "after": {...}}
             $table->string('ip', 45)->nullable();
             $table->timestamp('created_at')->useCurrent()->index();
