@@ -18,7 +18,7 @@ class AuthTest extends TestCase
 
     public function test_commercial_can_login_and_receives_token(): void
     {
-        $this->postJson('/api/login', ['username' => 'alice.martin', 'password' => 'password'])
+        $this->postJson('/api/v1/login', ['username' => 'alice.martin', 'password' => 'password'])
             ->assertOk()
             ->assertJsonStructure(['token', 'user' => ['id', 'name', 'username']]);
 
@@ -27,14 +27,14 @@ class AuthTest extends TestCase
 
     public function test_wrong_password_is_rejected(): void
     {
-        $this->postJson('/api/login', ['username' => 'alice.martin', 'password' => 'nope'])
+        $this->postJson('/api/v1/login', ['username' => 'alice.martin', 'password' => 'nope'])
             ->assertStatus(401);
     }
 
     public function test_user_outside_commercial_group_is_rejected(): void
     {
         // inconnu de l'annuaire simulé = hors groupe commerciaux
-        $this->postJson('/api/login', ['username' => 'intrus', 'password' => 'password'])
+        $this->postJson('/api/v1/login', ['username' => 'intrus', 'password' => 'password'])
             ->assertStatus(401);
 
         $this->assertDatabaseMissing('users', ['username' => 'intrus']);
@@ -42,9 +42,9 @@ class AuthTest extends TestCase
 
     public function test_protected_routes_require_authentication(): void
     {
-        $this->getJson('/api/me')->assertStatus(401);
-        $this->getJson('/api/clients')->assertStatus(401);
-        $this->getJson('/api/products')->assertStatus(401);
+        $this->getJson('/api/v1/me')->assertStatus(401);
+        $this->getJson('/api/v1/clients')->assertStatus(401);
+        $this->getJson('/api/v1/products')->assertStatus(401);
     }
 
     public function test_me_returns_authenticated_user(): void
@@ -52,15 +52,15 @@ class AuthTest extends TestCase
         $user = User::factory()->create();
         Sanctum::actingAs($user);
 
-        $this->getJson('/api/me')->assertOk()->assertJsonPath('id', $user->id);
+        $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('id', $user->id);
     }
 
     public function test_logout_revokes_tokens_and_is_audited(): void
     {
-        $token = $this->postJson('/api/login', ['username' => 'alice.martin', 'password' => 'password'])
+        $token = $this->postJson('/api/v1/login', ['username' => 'alice.martin', 'password' => 'password'])
             ->json('token');
 
-        $this->withToken($token)->postJson('/api/logout')->assertOk();
+        $this->withToken($token)->postJson('/api/v1/logout')->assertOk();
 
         $this->assertDatabaseCount('personal_access_tokens', 0);
         $this->assertTrue(AuditLog::where('action', 'LOGOUT')->exists());

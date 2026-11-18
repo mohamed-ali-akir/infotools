@@ -65,7 +65,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'Europe/Paris', // heure française pour les RDV et le journal d'audit
 
     /*
     |--------------------------------------------------------------------------

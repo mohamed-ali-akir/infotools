@@ -18,6 +18,6 @@ class ProductApiTest extends TestCase
         Product::factory()->count(3)->create();
         Sanctum::actingAs(User::factory()->create());
 
-        $this->getJson('/api/products')->assertOk()->assertJsonCount(3, 'data');
+        $this->getJson('/api/v1/products')->assertOk()->assertJsonCount(3, 'data');
     }
 }

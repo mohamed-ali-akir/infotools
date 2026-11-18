@@ -2,7 +2,8 @@
 
 /*
 | ROUTES API (JSON), pour l'application mobile ou d'autres programmes.
-| Laravel ajoute automatiquement le préfixe /api : '/login' ci-dessous = /api/login.
+| Laravel ajoute automatiquement le préfixe /api/v1 (voir bootstrap/app.php) :
+| '/login' ci-dessous = /api/v1/login.
 | Pas de session ni de cookie : l'appelant s'authentifie avec un jeton (Sanctum)
 | envoyé dans l'en-tête « Authorization: Bearer <token> ».
 */

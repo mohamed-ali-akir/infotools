@@ -35,39 +35,39 @@ class ManagerAccessTest extends TestCase
 
     public function test_manager_login_gets_manager_role_from_directory(): void
     {
-        $this->postJson('/api/login', ['username' => 'claire.leroy', 'password' => 'password'])
+        $this->postJson('/api/v1/login', ['username' => 'claire.leroy', 'password' => 'password'])
             ->assertOk()->assertJsonPath('user.role', User::ROLE_MANAGER);
     }
 
     public function test_manager_sees_every_client_and_appointment(): void
     {
-        $this->getJson('/api/clients')->assertOk()->assertJsonCount(2, 'data');
-        $this->getJson('/api/appointments')->assertOk()->assertJsonCount(2);
+        $this->getJson('/api/v1/clients')->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson('/api/v1/appointments')->assertOk()->assertJsonCount(2);
     }
 
     public function test_manager_can_read_update_and_delete_any_data(): void
     {
-        $this->getJson("/api/clients/{$this->aliceClient->id}")->assertOk();
-        $this->getJson("/api/clients/{$this->aliceClient->id}/purchases")->assertOk();
-        $this->getJson("/api/appointments/{$this->aliceAppointment->id}")->assertOk()->assertJsonPath('client.id', $this->aliceClient->id);
-        $this->putJson("/api/clients/{$this->aliceClient->id}", ['name' => 'Renommé'])->assertOk();
-        $this->putJson("/api/appointments/{$this->aliceAppointment->id}", ['subject' => 'Revu'])->assertOk();
-        $this->deleteJson("/api/appointments/{$this->aliceAppointment->id}")->assertNoContent();
-        $this->deleteJson("/api/clients/{$this->aliceClient->id}")->assertNoContent();
+        $this->getJson("/api/v1/clients/{$this->aliceClient->id}")->assertOk();
+        $this->getJson("/api/v1/clients/{$this->aliceClient->id}/purchases")->assertOk();
+        $this->getJson("/api/v1/appointments/{$this->aliceAppointment->id}")->assertOk()->assertJsonPath('client.id', $this->aliceClient->id);
+        $this->putJson("/api/v1/clients/{$this->aliceClient->id}", ['name' => 'Renommé'])->assertOk();
+        $this->putJson("/api/v1/appointments/{$this->aliceAppointment->id}", ['subject' => 'Revu'])->assertOk();
+        $this->deleteJson("/api/v1/appointments/{$this->aliceAppointment->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/clients/{$this->aliceClient->id}")->assertNoContent();
     }
 
     public function test_manager_assigns_a_new_client_to_a_commercial(): void
     {
-        $this->postJson('/api/clients', ['name' => 'Nouveau', 'user_id' => $this->alice->id])
+        $this->postJson('/api/v1/clients', ['name' => 'Nouveau', 'user_id' => $this->alice->id])
             ->assertCreated()->assertJsonPath('user_id', $this->alice->id);
 
-        $this->postJson('/api/clients', ['name' => 'Nouveau', 'user_id' => $this->manager->id])
+        $this->postJson('/api/v1/clients', ['name' => 'Nouveau', 'user_id' => $this->manager->id])
             ->assertStatus(422)->assertJsonValidationErrors('user_id'); // seulement vers un commercial
     }
 
     public function test_appointment_created_by_manager_belongs_to_the_clients_commercial(): void
     {
-        $this->postJson('/api/appointments', [
+        $this->postJson('/api/v1/appointments', [
             'client_id' => $this->aliceClient->id,
             'starts_at' => now()->addDay()->toDateTimeString(),
             'subject' => 'Point trimestriel',

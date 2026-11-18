@@ -26,7 +26,7 @@ class ClientAppointmentCrudTest extends TestCase
 
     public function test_commercial_creates_a_prospect_attached_to_himself(): void
     {
-        $this->postJson('/api/clients', ['name' => 'Société Durand', 'email' => 'contact@durand.fr'])
+        $this->postJson('/api/v1/clients', ['name' => 'Société Durand', 'email' => 'contact@durand.fr'])
             ->assertCreated()
             ->assertJsonPath('status', 'prospect')
             ->assertJsonPath('user_id', $this->user->id);
@@ -34,8 +34,8 @@ class ClientAppointmentCrudTest extends TestCase
 
     public function test_client_creation_is_validated(): void
     {
-        $this->postJson('/api/clients', [])->assertStatus(422)->assertJsonValidationErrors('name');
-        $this->postJson('/api/clients', ['name' => '<b>x</b>', 'status' => 'vip'])
+        $this->postJson('/api/v1/clients', [])->assertStatus(422)->assertJsonValidationErrors('name');
+        $this->postJson('/api/v1/clients', ['name' => '<b>x</b>', 'status' => 'vip'])
             ->assertStatus(422)->assertJsonValidationErrors(['name', 'status']);
     }
 
@@ -43,7 +43,7 @@ class ClientAppointmentCrudTest extends TestCase
     {
         $client = Client::factory()->create(['user_id' => $this->user->id, 'status' => 'prospect']);
 
-        $this->putJson("/api/clients/{$client->id}", ['status' => 'client'])->assertOk()->assertJsonPath('status', 'client');
+        $this->putJson("/api/v1/clients/{$client->id}", ['status' => 'client'])->assertOk()->assertJsonPath('status', 'client');
     }
 
     public function test_deleting_a_client_cascades_to_appointments_and_purchases(): void
@@ -52,7 +52,7 @@ class ClientAppointmentCrudTest extends TestCase
         $rdv = Appointment::factory()->create(['user_id' => $this->user->id, 'client_id' => $client->id]);
         $purchase = Purchase::factory()->create(['client_id' => $client->id]);
 
-        $this->deleteJson("/api/clients/{$client->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/clients/{$client->id}")->assertNoContent();
 
         $this->assertModelMissing($client);
         $this->assertModelMissing($rdv);
@@ -63,7 +63,7 @@ class ClientAppointmentCrudTest extends TestCase
     {
         $rdv = Appointment::factory()->create(['user_id' => $this->user->id]);
 
-        $this->deleteJson("/api/appointments/{$rdv->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/appointments/{$rdv->id}")->assertNoContent();
 
         $this->assertModelMissing($rdv);
         $this->assertDatabaseHas('audit_logs', ['action' => 'DELETE', 'table_name' => 'appointments', 'row_id' => $rdv->id]);
@@ -74,14 +74,14 @@ class ClientAppointmentCrudTest extends TestCase
         $rdv = Appointment::factory()->create(['user_id' => $this->user->id]);
         $new = now()->addDays(3)->setTime(14, 0);
 
-        $this->putJson("/api/appointments/{$rdv->id}", ['starts_at' => $new->toDateTimeString()])->assertOk();
+        $this->putJson("/api/v1/appointments/{$rdv->id}", ['starts_at' => $new->toDateTimeString()])->assertOk();
 
         $this->assertEquals($new, $rdv->fresh()->starts_at);
     }
 
     public function test_unknown_resource_returns_404(): void
     {
-        $this->getJson('/api/clients/999999')->assertNotFound();
-        $this->deleteJson('/api/appointments/999999')->assertNotFound();
+        $this->getJson('/api/v1/clients/999999')->assertNotFound();
+        $this->deleteJson('/api/v1/appointments/999999')->assertNotFound();
     }
 }

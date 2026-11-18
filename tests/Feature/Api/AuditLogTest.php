@@ -35,8 +35,8 @@ class AuditLogTest extends TestCase
 
     public function test_successful_and_failed_logins_are_logged_without_password(): void
     {
-        $this->postJson('/api/login', ['username' => 'alice.martin', 'password' => 'secret-tres-long']);
-        $this->postJson('/api/login', ['username' => 'alice.martin', 'password' => 'password']);
+        $this->postJson('/api/v1/login', ['username' => 'alice.martin', 'password' => 'secret-tres-long']);
+        $this->postJson('/api/v1/login', ['username' => 'alice.martin', 'password' => 'password']);
 
         $failed = AuditLog::firstWhere('action', 'LOGIN_FAILED');
         $this->assertSame(['username' => 'alice.martin'], $failed->changed);
@@ -46,7 +46,7 @@ class AuditLogTest extends TestCase
 
     public function test_insert_is_logged_with_new_values(): void
     {
-        $id = $this->postJson('/api/appointments', [
+        $id = $this->postJson('/api/v1/appointments', [
             'client_id' => $this->client->id,
             'starts_at' => now()->addDay()->toDateTimeString(),
             'subject' => 'Suivi',
@@ -62,7 +62,7 @@ class AuditLogTest extends TestCase
 
     public function test_update_is_logged_with_before_and_after(): void
     {
-        $this->putJson("/api/clients/{$this->client->id}", ['name' => 'Nouveau nom'])->assertOk();
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['name' => 'Nouveau nom'])->assertOk();
 
         $log = AuditLog::where(['table_name' => 'clients', 'action' => 'UPDATE'])->sole();
         $this->assertSame($this->client->id, $log->row_id);
@@ -71,7 +71,7 @@ class AuditLogTest extends TestCase
 
     public function test_update_without_real_change_is_not_logged(): void
     {
-        $this->putJson("/api/clients/{$this->client->id}", ['name' => 'Ancien nom'])->assertOk();
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['name' => 'Ancien nom'])->assertOk();
         $this->travel(1)->minutes();
         $this->client->touch(); // seul updated_at change
 
@@ -83,7 +83,7 @@ class AuditLogTest extends TestCase
         $rdv = Appointment::factory()->create(['user_id' => $this->user->id, 'client_id' => $this->client->id]);
         $purchase = Purchase::factory()->create(['client_id' => $this->client->id]);
 
-        $this->deleteJson("/api/clients/{$this->client->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/clients/{$this->client->id}")->assertNoContent();
 
         foreach (['clients' => $this->client->id, 'appointments' => $rdv->id, 'purchases' => $purchase->id] as $table => $id) {
             $log = AuditLog::where(['action' => 'DELETE', 'table_name' => $table, 'row_id' => $id])->sole();
@@ -97,8 +97,8 @@ class AuditLogTest extends TestCase
         $other = Client::factory()->create();
         $count = AuditLog::count();
 
-        $this->putJson("/api/clients/{$other->id}", ['name' => 'X'])->assertForbidden();
-        $this->deleteJson("/api/clients/{$other->id}")->assertForbidden();
+        $this->putJson("/api/v1/clients/{$other->id}", ['name' => 'X'])->assertForbidden();
+        $this->deleteJson("/api/v1/clients/{$other->id}")->assertForbidden();
 
         $this->assertSame($count, AuditLog::count());
     }
