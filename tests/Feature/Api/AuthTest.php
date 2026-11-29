@@ -55,15 +55,20 @@ class AuthTest extends TestCase
         $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('id', $user->id);
     }
 
-    public function test_logout_revokes_tokens_and_is_audited(): void
+    public function test_logout_revokes_only_the_current_token_and_is_audited(): void
     {
-        $token = $this->postJson('/api/v1/login', ['username' => 'alice.martin', 'password' => 'password'])
-            ->json('token');
+        $login = fn () => $this->postJson('/api/v1/login', ['username' => 'alice.martin', 'password' => 'password'])->json('token');
+        $phone = $login();
+        $tablet = $login(); // même commercial, deuxième appareil
 
-        $this->withToken($token)->postJson('/api/v1/logout')->assertOk();
-
-        $this->assertDatabaseCount('personal_access_tokens', 0);
+        $this->withToken($phone)->postJson('/api/v1/logout')->assertOk();
         $this->assertTrue(AuditLog::where('action', 'LOGOUT')->exists());
+        $this->assertDatabaseCount('personal_access_tokens', 1);
+
+        $this->app['auth']->forgetGuards(); // nouvelle requête : l'utilisateur n'est plus mémorisé
+        $this->withToken($phone)->getJson('/api/v1/me')->assertUnauthorized();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($tablet)->getJson('/api/v1/me')->assertOk();
     }
 
     public function test_api_token_expires_after_a_working_day(): void
