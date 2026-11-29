@@ -1,2 +1,3 @@
 User-agent: *
-Disallow:
+# CRM interne : aucune page ne doit être indexée par les moteurs de recherche
+Disallow: /
