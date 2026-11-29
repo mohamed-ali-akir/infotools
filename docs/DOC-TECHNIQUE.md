@@ -320,7 +320,7 @@ Liste complète : `php artisan route:list --except-vendor`.
 
 **En-têtes :** `Accept: application/json` et `Content-Type: application/json`, plus `Authorization: Bearer <token>` sauf pour `/login`.
 
-**Limites :** `/login` accepte 5 essais par minute (par IP et identifiant), le reste 60 requêtes par minute et par utilisateur.
+**Limites :** `/login` accepte 5 essais par minute par IP et identifiant, et 20 par minute par IP tous identifiants confondus ; le reste 60 requêtes par minute et par utilisateur.
 
 | Méthode | URL | Corps / paramètres | Réponse |
 |---|---|---|---|
@@ -568,4 +568,4 @@ git pull && composer install --no-dev --optimize-autoloader && php artisan migra
 | Choix définitif du schéma commun avec l'application C# | décision de groupe : vues déjà prêtes et testées (option A) ou renommage (option B), voir [SCHEMA-COMMUN.md](SCHEMA-COMMUN.md) |
 | Nom du groupe AD des responsables non confirmé | régler `LDAP_MANAGER_GROUP` |
 | Audit limité aux écritures de cette application | l'application C# écrit dans `audit_logs` au même format (exemple dans SCHEMA-COMMUN.md), ou triggers SQL |
-| Historique API limité aux 100 derniers RDV | pagination si le volume augmente |
+| Listes de RDV de l'API limitées à 100 (à venir et historique) | pagination si le volume augmente |
