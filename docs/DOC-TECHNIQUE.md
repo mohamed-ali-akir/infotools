@@ -127,7 +127,7 @@ Le `.env` n'est **jamais versionné** (il contient `APP_KEY`). Le modèle est `.
 
 | Variable | Développement | Production | Rôle |
 |---|---|---|---|
-| `APP_ENV` / `APP_DEBUG` | `local` / `true` | `production` / **`false`** | ⚠️ à `true`, les erreurs montrent le code et les chemins du serveur |
+| `APP_ENV` / `APP_DEBUG` | `local` / `true` sur son poste (`false` dans `.env.example`) | `production` / **`false`** | ⚠️ à `true`, les erreurs montrent le code et les chemins du serveur |
 | `APP_KEY` | généré | généré | chiffrement des sessions (`php artisan key:generate`) |
 | `APP_URL` | `http://infotools.test` | `https://crm…` | URL de base |
 | `APP_LOCALE` | `fr` | `fr` | messages (`lang/fr/validation.php`, `lang/fr.json`) |

@@ -29,9 +29,10 @@ class SecurityHeaders
                 ."frame-ancestors 'none'; base-uri 'self'");
         }
 
-        // HTTPS : le navigateur refusera ensuite toute connexion en clair pendant un an
+        // HTTPS : le navigateur refusera ensuite toute connexion en clair pendant un an,
+        // sur ce nom de domaine et ses sous-domaines
         if ($request->isSecure()) {
-            $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
+            $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
 
         return $response;
