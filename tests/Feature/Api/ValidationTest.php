@@ -25,6 +25,22 @@ class ValidationTest extends TestCase
         Sanctum::actingAs($this->user);
     }
 
+    public function test_null_status_or_owner_is_a_validation_error_not_a_server_error(): void
+    {
+        // colonnes NOT NULL : null doit être refusé par la validation (422), pas par la base (500)
+        $this->postJson('/api/v1/clients', ['name' => 'Garage', 'status' => null])
+            ->assertStatus(422)->assertJsonValidationErrors('status');
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['status' => null])
+            ->assertStatus(422)->assertJsonValidationErrors('status');
+
+        Sanctum::actingAs(User::factory()->manager()->create());
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['user_id' => null])
+            ->assertStatus(422)->assertJsonValidationErrors('user_id');
+
+        // sans statut, le client reste un prospect par défaut
+        $this->postJson('/api/v1/clients', ['name' => 'Sans statut'])->assertCreated()->assertJsonPath('status', 'prospect');
+    }
+
     public function test_login_requires_fields(): void
     {
         $this->postJson('/api/v1/login', [])->assertStatus(422)->assertJsonValidationErrors(['username', 'password']);
