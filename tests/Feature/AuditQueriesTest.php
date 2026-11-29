@@ -7,9 +7,10 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
-/** Les 2 requêtes d'analyse de docs/requetes-audit.sql et l'export CSV fonctionnent sur le jeu d'essai. */
+/** Les 3 requêtes d'analyse de docs/requetes-audit.sql et l'export CSV fonctionnent sur le jeu d'essai. */
 class AuditQueriesTest extends TestCase
 {
     use RefreshDatabase;
@@ -49,6 +50,12 @@ class AuditQueriesTest extends TestCase
 
         $this->assertSame(1, User::where('role', User::ROLE_MANAGER)->count());
         $this->assertSame(3, User::where('role', User::ROLE_COMMERCIAL)->count());
+
+        // mot de passe local inutilisé (connexion par l'annuaire) : aléatoire et différent pour chaque compte
+        $users = User::all();
+        $this->assertCount(4, $users->pluck('password')->unique());
+        $this->assertFalse(Hash::check('password', $users->first()->password));
+        $this->assertTrue($users->every(fn (User $u) => $u->remember_token === null));
     }
 
     public function test_audit_logs_can_be_exported_to_csv(): void
@@ -64,7 +71,21 @@ class AuditQueriesTest extends TestCase
         $this->assertCount(AuditLog::count() + 1, $lines);
     }
 
-    public function test_analysis_command_prints_both_reports(): void
+    public function test_export_refuses_paths_outside_storage(): void
+    {
+        $this->artisan('audit:export', ['path' => 'public/audit.csv'])->assertFailed();
+        $this->artisan('audit:export', ['path' => 'storage/../public/audit.csv'])->assertFailed();
+        $this->artisan('audit:export', ['path' => 'storage/app/audit.php'])->assertFailed();
+        $this->assertFileDoesNotExist(public_path('audit.csv'));
+        $this->assertFileDoesNotExist(storage_path('app/audit.php'));
+    }
+
+    public function test_expired_api_tokens_are_pruned_every_day(): void
+    {
+        $this->artisan('schedule:list')->expectsOutputToContain('sanctum:prune-expired')->assertSuccessful();
+    }
+
+    public function test_analysis_command_prints_the_three_reports(): void
     {
         $this->seed(DatabaseSeeder::class);
 

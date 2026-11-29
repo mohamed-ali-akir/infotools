@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use RuntimeException;
 
 /**
  * SERVICE PROVIDER = la classe de configuration exécutée au démarrage de l'application
@@ -27,12 +28,21 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Quand un constructeur demande LdapAuthenticatorInterface, Laravel donne :
-        //  - l'annuaire simulé si LDAP_FAKE=true dans .env (développement) ;
+        //  - l'annuaire simulé si LDAP_FAKE=true dans .env (développement, jamais en production) ;
         //  - le vrai Active Directory sinon.
-        // (condition ? valeurSiVrai : valeurSiFaux) = opérateur ternaire
-        $this->app->bind(LdapAuthenticatorInterface::class, fn () => config('ldap.fake')
-            ? new FakeLdapAuthenticator
-            : new LdapAuthenticator);
+        // L'annuaire simulé accepte « password » pour tous les comptes : en production, on refuse
+        // de démarrer la connexion plutôt que d'ouvrir le CRM à n'importe qui (LDAP_FAKE oublié à true).
+        $this->app->bind(LdapAuthenticatorInterface::class, function () {
+            if (! config('ldap.fake')) {
+                return new LdapAuthenticator;
+            }
+
+            if ($this->app->isProduction()) {
+                throw new RuntimeException('LDAP_FAKE=true est interdit en production : mettre LDAP_FAKE=false dans .env.');
+            }
+
+            return new FakeLdapAuthenticator;
+        });
     }
 
     /** boot() : configuration exécutée une fois tout chargé. */
@@ -63,9 +73,13 @@ class AppServiceProvider extends ServiceProvider
         // Les noms 'login' et 'api' sont utilisés dans les routes : ->middleware('throttle:login').
         // Au-delà de la limite, Laravel répond automatiquement 429 Too Many Requests.
 
-        // 5 tentatives de connexion / minute par IP + identifiant
-        RateLimiter::for('login', fn (Request $r) => Limit::perMinute(5)
-            ->by($r->ip().'|'.strtolower((string) $r->input('username'))));
+        // 5 tentatives de connexion / minute par IP + identifiant, ET 20 / minute par IP tous
+        // identifiants confondus : sinon il suffirait de changer d'identifiant à chaque essai
+        // pour tester un mot de passe courant sur tous les comptes (« password spraying »).
+        RateLimiter::for('login', fn (Request $r) => [
+            Limit::perMinute(5)->by('login|'.$r->ip().'|'.mb_strtolower((string) $r->input('username'))),
+            Limit::perMinute(20)->by('login-ip|'.$r->ip()),
+        ]);
 
         // 60 requêtes / minute par utilisateur sur les routes API protégées
         RateLimiter::for('api', fn (Request $r) => Limit::perMinute(60)

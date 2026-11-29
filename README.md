@@ -2,42 +2,38 @@
 
 [![Tests](https://github.com/mohamed-ali-akir/infotools/actions/workflows/tests.yml/badge.svg)](https://github.com/mohamed-ali-akir/infotools/actions/workflows/tests.yml)
 
-Application **Laravel** du projet InfoTools (BTS SIO, AP 2e année) :
+Application **Laravel** qui permet aux commerciaux d'InfoTools de suivre leurs clients, prospects et rendez-vous, avec une connexion par l'Active Directory de l'entreprise. Projet de BTS SIO SLAM (AP 2e année) :
 - un **portail web** pour les commerciaux et leur responsable ;
 - une **API REST** pour l'application mobile (mission 4).
 
-## Documentation
+![Accueil d'une commerciale : ses prochains rendez-vous](docs/images/03-accueil-commercial.png)
 
-| Document | Pour qui | Contenu |
-|---|---|---|
-| [Documentation utilisateur](docs/DOC-UTILISATEUR.md) | commerciaux, responsable | chaque action, écran par écran, avec captures |
-| [Documentation technique](docs/DOC-TECHNIQUE.md) | développeurs, administrateurs | architecture, installation, `.env`, base, AD, API, sécurité, mise en production, dépannage |
-| [Guide Laravel pour débutants](docs/GUIDE-LARAVEL.md) | camarades qui découvrent Laravel | trajet d'une requête dans le code, lexique, exercice |
-| [Rapport d'exécution des tests](docs/rapport-execution.md) | jury | campagne de sécurité, couverture, preuves (`docs/rapport/`) |
-| [Préparation à l'oral](docs/PREPARATION-ORAL.md) et [exercices](docs/EXERCICES.md) | moi, camarades | démonstration, questions du jury, exercices corrigés |
-| [Schéma commun](docs/SCHEMA-COMMUN.md) | groupe (missions 1 à 4) | une base partagée, vues pour l'application C#, décisions à prendre |
-| [Dossier de projet](docs/dossier-projet/) | groupe | modèles : Gantt, compte rendu de réunion, devis de la mission 2 |
+## Ce que fait l'application
 
-Les versions PDF de ces documents sont dans [`docs/pdf/`](docs/pdf/). Tout le code est commenté en français.
-
-## Fonctionnalités
-
-- **Connexion par l'Active Directory** (LDAPS / STARTTLS), réservée aux groupes `Commerciaux` et `Responsables`, sous-groupes compris. Testée sur un vrai contrôleur de domaine.
+- **Connexion par l'Active Directory** (LDAPS ou STARTTLS), réservée aux groupes `Commerciaux` et `Responsables`, sous-groupes compris. Testée sur un vrai contrôleur de domaine (Samba AD).
 - **Accueil** avec les rendez-vous à venir, **historique** des rendez-vous passés.
-- **Rendez-vous, clients et prospects** : ajout, modification, suppression, recherche et filtre.
+- **Rendez-vous, clients et prospects** : ajout, modification, suppression, recherche et filtre par statut.
 - **Catalogue des produits** et **récapitulatif des achats** d'un client.
-- **Droits :** le responsable voit tout, un commercial uniquement ses données.
-- **Sécurité :**
-  - protection IDOR par Policies ;
-  - validation serveur ;
-  - limitation de débit ;
-  - jetons d'API expirant après 8 h ;
-  - en-têtes de sécurité HTTP (CSP…) ;
-  - **journal d'audit** de chaque création, modification et suppression (avec les valeurs avant/après) et de chaque tentative d'accès refusée.
+- **Droits** : le responsable voit tout et peut attribuer un client à un commercial ; un commercial ne voit que ses données.
+- **Journal d'audit** de chaque création, modification et suppression (valeurs avant et après), des connexions et des accès refusés, avec 3 requêtes d'analyse.
+- **API REST v1** avec jetons Sanctum qui expirent après 8 h.
 
-## Démarrage rapide (Laravel Herd, SQLite)
+## Stack
 
-Prérequis : PHP 8.4 ou plus (extensions `ldap`, `pdo_sqlite`) et Composer.
+| Couche | Outil | Version |
+|---|---|---|
+| Langage | PHP | 8.4 (extensions `ldap`, `pdo_sqlite` ou `pdo_mysql`) |
+| Framework | Laravel | 13.44 |
+| Jetons de l'API | Laravel Sanctum | 4.3 |
+| Base de données | SQLite (développement), MySQL 8 ou MariaDB 10.11 | — |
+| Annuaire | Active Directory (LDAPS port 636, ou STARTTLS) | — |
+| Tests | Pest sur PHPUnit | 5.3 / 13.4 |
+| Style du code | Laravel Pint | 1.32 |
+| Intégration continue | GitHub Actions | — |
+
+Pas de Node.js : le CSS est écrit directement dans le gabarit Blade.
+
+## Démarrer (Laravel Herd ou `php artisan serve`, SQLite)
 
 ```bash
 composer install
@@ -51,26 +47,87 @@ cp .env.example .env && php artisan key:generate
 touch database/database.sqlite && php artisan migrate:fresh --seed
 ```
 
+Sous Windows, `cp` devient `Copy-Item` et `touch` devient `New-Item database\database.sqlite -ItemType File`.
+
+**Se connecter sans Active Directory.** `.env.example` livre `LDAP_FAKE=false`, la valeur sûre. Sur ton poste, mets `LDAP_FAKE=true` dans `.env`, puis :
+
+```bash
+php artisan config:clear
+```
+
+L'annuaire simulé est refusé si `APP_ENV=production`. Avec lui, le mot de passe est `password` pour :
+- `claire.leroy` (responsable) ;
+- `alice.martin`, `bob.durand`, `david.moreau` (commerciaux, chacun avec des clients, des rendez-vous et des achats).
+
+Ouvre ensuite `http://infotools.test` avec Herd, ou lance `php artisan serve` et ouvre `http://localhost:8000`. Pour un vrai AD, la configuration et la mise en production, voir la [documentation technique](docs/DOC-TECHNIQUE.md).
+
+## Tests
+
 ```bash
 php artisan test
 ```
 
-Sous Windows, `cp` devient `Copy-Item` et `touch` devient `New-Item database\database.sqlite -ItemType File`.
+114 tests : 108 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
 
-Ouvre ensuite `http://infotools.test`. Avec l'annuaire simulé (`LDAP_FAKE=true`), le mot de passe est `password` pour :
-- `claire.leroy` (responsable) ;
-- `alice.martin`, `bob.durand`, `david.moreau` (commerciaux).
+Ils couvrent :
+- les droits (IDOR, responsable, réattribution d'un client) ;
+- la validation (422, injections SQL et LDAP, XSS) ;
+- la limitation de débit (429) et le jeton CSRF du portail (419) ;
+- l'expiration et la révocation des jetons ;
+- les en-têtes de sécurité ;
+- le journal d'audit et ses requêtes d'analyse ;
+- les garde-fous de l'annuaire (TLS obligatoire hors poste local, annuaire simulé interdit en production).
 
-Pour le vrai AD, la configuration et la mise en production, voir la [documentation technique](docs/DOC-TECHNIQUE.md).
+La CI lance aussi les tests sur MySQL 8, `composer audit` et la mesure de couverture. La couverture est mesurée sur le **périmètre API** fixé par le cahier des charges : contrôleurs API, middleware, FormRequests, ressources, Policies et services. Ce périmètre est couvert à **100 %** (exigence : 60 %). Les contrôleurs du portail et les modèles sont hors de cette mesure, mais testés par les tests Feature. Le détail et la justification sont dans [docs/couverture.md](docs/couverture.md).
 
-## Qualité
+## Architecture
 
-| Indicateur | Valeur |
-|---|---|
-| Tests automatisés | 94 : 88 partout, 1 sur MySQL (vues partagées), 5 sur un AD réel |
-| Couverture du périmètre API | **100 %** (exigence : 60 %) |
-| Bases de données vérifiées | SQLite, MySQL 8, MariaDB 10.11 |
-| Intégration continue | GitHub Actions à chaque push (PHP 8.4, Pest, SQLite + MySQL) |
+```
+Navigateur ── session ──> routes/web.php ─┐
+Appli mobile ─ jeton ───> routes/api.php ─┼─> FormRequests (validation) ─> Policies (droits)
+                                          └─> Modèles Eloquent + trait Auditable ─> SQLite / MySQL
+                                              CommercialAuthService ─> Active Directory (LDAPS)
+```
+
+Le portail et l'API partagent les mêmes règles de validation, de droits, de logique métier et d'audit : seul le format de réponse change (HTML ou JSON). L'annuaire est derrière une interface (`LdapAuthenticatorInterface`) : le vrai AD ou l'annuaire simulé, selon `LDAP_FAKE`. Détails et schémas : [documentation technique](docs/DOC-TECHNIQUE.md).
+
+## Sécurité
+
+- Mot de passe vérifié par l'AD seulement, jamais stocké ; LDAPS ou STARTTLS obligatoire hors `APP_ENV=local`.
+- Accès réservé aux groupes AD configurés (nom du groupe ou DN complet).
+- Protection IDOR par Policies sur chaque action, et accès refusés journalisés (`ACCESS_DENIED`).
+- Validation serveur de chaque champ (FormRequests), échappement Blade contre le XSS.
+- Limitation de débit : 5 essais de connexion par minute par identifiant et 20 par IP, 60 requêtes d'API par minute.
+- Jetons d'API qui expirent après 8 h, révoqués à la déconnexion, purgés chaque nuit.
+- En-têtes HTTP (CSP, HSTS, `X-Frame-Options`…), HTTPS forcé et cookie de session « secure » en production.
+- `.env.example` sûr par défaut : `APP_DEBUG=false`, `LDAP_FAKE=false`, LDAPS.
+
+## Limites connues
+
+- Le schéma commun avec l'application C# (mission 1) reste à décider en groupe : voir [docs/SCHEMA-COMMUN.md](docs/SCHEMA-COMMUN.md).
+- Le journal d'audit ne trace que les écritures faites par cette application.
+- Les listes de rendez-vous de l'API sont limitées à 100 éléments, sans pagination.
+- Les produits et les achats sont en lecture seule ici : ils sont gérés par l'application C#.
+- Derrière un proxy inverse, il faudra déclarer le proxy (`trustProxies`) pour que HTTPS et les adresses IP soient bien détectés.
+- Le test contre un vrai AD ne tourne pas en CI : il demande un contrôleur de domaine.
+
+## Langues du code
+
+Les noms de classes, de méthodes, de variables et de tests sont en anglais, comme ceux de Laravel. Les commentaires, les textes affichés, les messages d'erreur et la documentation sont en français.
+
+## Documentation
+
+| Document | Pour qui | Contenu |
+|---|---|---|
+| [Documentation utilisateur](docs/DOC-UTILISATEUR.md) | commerciaux, responsable | chaque action, écran par écran, avec captures |
+| [Documentation technique](docs/DOC-TECHNIQUE.md) | développeurs, administrateurs | architecture, installation, `.env`, base, AD, API, sécurité, mise en production, dépannage |
+| [Guide Laravel pour débutants](docs/GUIDE-LARAVEL.md) | camarades qui découvrent Laravel | trajet d'une requête dans le code, lexique, exercice |
+| [Rapport d'exécution des tests](docs/rapport-execution.md) | jury | campagne de sécurité, couverture, preuves (`docs/rapport/`) |
+| [Préparation à l'oral](docs/PREPARATION-ORAL.md) et [exercices](docs/EXERCICES.md) | moi, camarades | démonstration, questions du jury, exercices corrigés |
+| [Schéma commun](docs/SCHEMA-COMMUN.md) | groupe (missions 1 à 4) | une base partagée, vues pour l'application C#, décisions à prendre |
+| [Dossier de projet](docs/dossier-projet/) | groupe | modèles : Gantt, compte rendu de réunion, devis de la mission 2 |
+
+Les versions PDF de ces documents sont dans [`docs/pdf/`](docs/pdf/). Le rapport, les journaux de `docs/rapport/` et les PDF datent de la campagne de tests du 18/11/2026.
 
 ## Commandes utiles
 
@@ -78,8 +135,9 @@ Pour le vrai AD, la configuration et la mise en production, voir la [documentati
 |---|---|
 | `php artisan test` | tests |
 | `composer test:coverage` | couverture (pcov ou Xdebug) |
+| `vendor/bin/pint` | mise en forme du code |
 | `./scripts/run-security-campaign.sh` | campagne de tests, logs dans `docs/rapport/` |
 | `./scripts/preuves-securite.sh` | attaques réelles contre l'application lancée |
 | `php artisan audit:analyse` | résultats des 3 requêtes d'analyse de l'audit |
-| `php artisan audit:export` | export CSV du journal d'audit |
+| `php artisan audit:export` | export CSV du journal d'audit (dans `storage/app/`) |
 | `php artisan route:list --except-vendor` | toutes les routes |

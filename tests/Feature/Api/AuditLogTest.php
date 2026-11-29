@@ -133,4 +133,12 @@ class AuditLogTest extends TestCase
         $this->expectException(LogicException::class);
         AuditLog::first()->delete();
     }
+
+    public function test_id_and_date_of_a_log_line_cannot_be_forced(): void
+    {
+        $log = AuditLog::create(['id' => 999999, 'action' => 'LOGIN', 'created_at' => '2000-01-01 00:00:00']);
+
+        $this->assertNotSame(999999, $log->id);
+        $this->assertNotSame('2000', $log->fresh()->created_at->format('Y'));
+    }
 }

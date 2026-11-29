@@ -7,10 +7,22 @@
 use App\Models\AuditLog;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
 
 // php artisan audit:export [chemin]
 // Exporte le journal d'audit en CSV (livrable « export des logs d'audit »), lisible dans Excel.
+// Le fichier doit être un .csv sous storage/ : le journal (adresses IP, historique) ne doit pas
+// pouvoir être écrit dans public/ (lisible par tous) ni écraser un autre fichier du serveur.
 Artisan::command('audit:export {path=storage/app/audit-logs.csv}', function (string $path) {
+    $dir = realpath(dirname(base_path($path)));
+    $storage = realpath(storage_path());
+    if ($dir === false || ! str_starts_with($dir.DIRECTORY_SEPARATOR, $storage.DIRECTORY_SEPARATOR)
+        || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'csv') {
+        $this->error('Chemin refusé : indiquer un fichier .csv dans un dossier existant de storage/.');
+
+        return 1;
+    }
+
     $file = fopen(base_path($path), 'w');
     fputcsv($file, ['id', 'created_at', 'user_id', 'action', 'table_name', 'row_id', 'changed', 'ip']); // en-têtes
 
@@ -40,3 +52,7 @@ Artisan::command('audit:analyse', function () {
         $rows ? $this->table(array_keys($rows[0]), $rows) : $this->line('   (aucun résultat)');
     }
 })->purpose('Affiche les résultats des requêtes d\'analyse du journal d\'audit');
+
+// Tâche planifiée (php artisan schedule:run, lancé chaque minute par cron en production) :
+// les jetons d'API expirés depuis plus de 24 h sont supprimés de la base chaque nuit.
+Schedule::command('sanctum:prune-expired --hours=24')->daily();

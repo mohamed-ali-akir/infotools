@@ -27,11 +27,13 @@ class StoreClientRequest extends FormRequest
             'phone' => ['nullable', 'regex:/^[0-9+\s().-]{6,20}$/'], // chiffres, espaces, + ( ) . -
             'company' => ['nullable', 'string', 'max:120', 'not_regex:/[<>]/'],
             'address' => ['nullable', 'string', 'max:255', 'not_regex:/[<>]/'],
-            'status' => ['nullable', Rule::in(Client::STATUSES)],  // prospect ou client uniquement
+            // sometimes = facultatif (absent → « prospect » par défaut) ; required = s'il est envoyé, pas vide.
+            // « nullable » laissait passer null jusqu'à la base (colonne NOT NULL) : erreur SQL 500 au lieu d'un 422.
+            'status' => ['sometimes', 'required', Rule::in(Client::STATUSES)],  // prospect ou client uniquement
             // Seul le responsable peut attribuer un client à un commercial (qui doit exister et être commercial).
             // Pour un commercial, envoyer user_id est interdit (prohibited) : anti-IDOR.
             'user_id' => $this->user()->isManager()
-                ? ['nullable', 'integer', Rule::exists('users', 'id')->where('role', User::ROLE_COMMERCIAL)]
+                ? ['sometimes', 'required', 'integer', Rule::exists('users', 'id')->where('role', User::ROLE_COMMERCIAL)]
                 : ['prohibited'],
         ];
     }

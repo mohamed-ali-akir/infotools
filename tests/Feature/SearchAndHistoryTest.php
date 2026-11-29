@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -55,6 +56,35 @@ class SearchAndHistoryTest extends TestCase
 
         Sanctum::actingAs($this->user);
         $this->getJson('/api/v1/appointments?period=past')->assertJsonCount(1)->assertJsonPath('0.subject', 'RDV passé');
+    }
+
+    public function test_search_is_cut_to_100_characters(): void
+    {
+        $query = Client::filter(['q' => 'Paul'.str_repeat('x', 5000)]);
+
+        // les 3 LIKE reçoivent « %…% » avec au plus 100 caractères de recherche
+        foreach ($query->getBindings() as $binding) {
+            $this->assertSame(Client::SEARCH_MAX_LENGTH + 2, mb_strlen($binding));
+        }
+        $this->assertCount(3, $query->getBindings());
+    }
+
+    public function test_api_upcoming_appointments_are_bounded(): void
+    {
+        $client = Client::where('user_id', $this->user->id)->first();
+        Appointment::factory()->count(105)->create(['user_id' => $this->user->id, 'client_id' => $client->id, 'starts_at' => now()->addDays(3)]);
+        Sanctum::actingAs($this->user);
+
+        $this->getJson('/api/v1/appointments')->assertOk()->assertJsonCount(100);
+    }
+
+    public function test_lists_have_composite_indexes(): void
+    {
+        $indexes = fn (string $table) => array_map(fn ($index) => $index['columns'], Schema::getIndexes($table));
+
+        $this->assertContains(['user_id', 'starts_at'], $indexes('appointments'));
+        $this->assertContains(['user_id', 'name'], $indexes('clients'));
+        $this->assertContains(['client_id', 'purchased_at'], $indexes('purchases'));
     }
 
     public function test_pagination_links_are_in_french(): void

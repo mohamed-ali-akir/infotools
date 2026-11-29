@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +23,9 @@ class Client extends Model
     use Auditable, HasFactory;
 
     public const STATUSES = ['prospect', 'client'];
+
+    // Longueur maximale prise en compte pour la recherche (scopeFilter)
+    public const SEARCH_MAX_LENGTH = 100;
 
     // Colonnes remplissables via Client::create([...]) ou $client->update([...])
     protected $fillable = ['user_id', 'name', 'email', 'phone', 'company', 'address', 'status'];
@@ -44,6 +48,16 @@ class Client extends Model
             $client->appointments()->get()->each->delete();
             $client->purchases()->get()->each->delete();
         });
+
+        // Quand le responsable réattribue le client à un autre commercial, ses RDV le suivent :
+        // le nouveau commercial reprend tout le dossier, l'ancien n'y a plus accès (AppointmentPolicy
+        // compare le user_id du RDV). Chaque RDV passe par Eloquent : un UPDATE par RDV dans l'audit.
+        static::updated(function (Client $client) {
+            if ($client->wasChanged('user_id')) {
+                $client->appointments()->where('user_id', '!=', $client->user_id)->get()
+                    ->each->update(['user_id' => $client->user_id]);
+            }
+        });
     }
 
     /**
@@ -60,13 +74,14 @@ class Client extends Model
     /**
      * Recherche (nom, société ou email) et filtre par statut, utilisés par la liste
      * du portail et par l'API : Client::filter(['q' => 'garage', 'status' => 'prospect']).
-     * Les valeurs vides sont ignorées ; un statut inconnu aussi.
+     * Les valeurs vides sont ignorées ; un statut inconnu aussi. La recherche est coupée à
+     * 100 caractères : un texte géant ferait trois LIKE '%…%' coûteux pour rien.
      *
      * @param  array{q?: ?string, status?: ?string}  $filters
      */
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        $search = trim((string) ($filters['q'] ?? ''));
+        $search = mb_substr(trim((string) ($filters['q'] ?? '')), 0, self::SEARCH_MAX_LENGTH);
         $status = $filters['status'] ?? null;
 
         return $query
@@ -99,6 +114,16 @@ class Client extends Model
     {
         // créer via la relation remplit client_id automatiquement
         return $this->appointments()->create(['user_id' => $this->user_id] + $data);
+    }
+
+    /**
+     * Achats du client, du plus récent au plus ancien, avec le produit acheté.
+     * with('product:...') charge les produits en UNE requête (évite une requête par achat).
+     * Utilisé par l'API et par le portail : une seule requête à maintenir.
+     */
+    public function purchaseHistory(): Collection
+    {
+        return $this->purchases()->with('product:id,name,sku')->orderByDesc('purchased_at')->get();
     }
 
     /** Supprime le client avec ses RDV et achats, en TRANSACTION : tout ou rien. */
