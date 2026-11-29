@@ -44,6 +44,16 @@ class Client extends Model
             $client->appointments()->get()->each->delete();
             $client->purchases()->get()->each->delete();
         });
+
+        // Quand le responsable réattribue le client à un autre commercial, ses RDV le suivent :
+        // le nouveau commercial reprend tout le dossier, l'ancien n'y a plus accès (AppointmentPolicy
+        // compare le user_id du RDV). Chaque RDV passe par Eloquent : un UPDATE par RDV dans l'audit.
+        static::updated(function (Client $client) {
+            if ($client->wasChanged('user_id')) {
+                $client->appointments()->where('user_id', '!=', $client->user_id)->get()
+                    ->each->update(['user_id' => $client->user_id]);
+            }
+        });
     }
 
     /**
