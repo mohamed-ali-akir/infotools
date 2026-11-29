@@ -39,6 +39,16 @@ class LdapRoleTest extends TestCase
         $this->assertSame(User::ROLE_MANAGER, LdapAuthenticator::roleFromGroups($this->memberOf('GG_CRM_Managers')));
     }
 
+    public function test_group_can_be_pinned_to_a_full_dn(): void
+    {
+        config(['ldap.commercial_group' => 'CN=Commerciaux,OU=Groupes,DC=corp,DC=local']);
+
+        // le bon groupe (casse et espaces différents) donne le rôle
+        $this->assertSame(User::ROLE_COMMERCIAL, LdapAuthenticator::roleFromGroups(['cn=commerciaux, ou=groupes, dc=corp, dc=local']));
+        // un groupe du même nom dans une autre OU ne donne rien
+        $this->assertNull(LdapAuthenticator::roleFromGroups(['CN=Commerciaux,OU=Stagiaires,DC=corp,DC=local']));
+    }
+
     public function test_empty_credentials_are_refused_without_contacting_the_directory(): void
     {
         $ldap = new LdapAuthenticator;

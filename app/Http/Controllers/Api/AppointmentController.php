@@ -21,16 +21,20 @@ use Illuminate\Support\Facades\Gate;
  */
 class AppointmentController extends Controller
 {
+    // Nombre maximal de RDV renvoyés par une liste (à venir ou passés)
+    public const LIST_LIMIT = 100;
+
     /**
-     * GET /api/v1/appointments → RDV à venir (tous pour le responsable, les siens pour un commercial)
+     * GET /api/v1/appointments → RDV à venir, 100 au plus (tous pour le responsable, les siens pour un commercial)
      * GET /api/v1/appointments?period=past → historique (100 derniers RDV passés)
+     * La réponse reste une simple liste JSON (format attendu par l'appli mobile), mais bornée.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = Appointment::visibleTo($request->user())->with('client:id,name,company');
-        $query = $request->query('period') === 'past' ? $query->past()->limit(100) : $query->upcoming();
+        $query = $request->query('period') === 'past' ? $query->past() : $query->upcoming();
 
-        return AppointmentResource::collection($query->get());
+        return AppointmentResource::collection($query->limit(self::LIST_LIMIT)->get());
     }
 
     /** GET /api/v1/appointments/{appointment} */

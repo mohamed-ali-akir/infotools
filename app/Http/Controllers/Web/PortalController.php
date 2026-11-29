@@ -39,7 +39,7 @@ class PortalController extends Controller
     {
         Gate::authorize('view', $client); // sinon 403
 
-        $purchases = $client->purchases()->with('product:id,name,sku')->orderByDesc('purchased_at')->get();
+        $purchases = $client->purchaseHistory(); // même requête que l'API (voir Client)
 
         return view('clients.purchases', [ // « clients.purchases » = clients/purchases.blade.php
             'client' => $client,

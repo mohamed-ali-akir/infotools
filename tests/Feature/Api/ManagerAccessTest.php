@@ -65,6 +65,23 @@ class ManagerAccessTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('user_id'); // seulement vers un commercial
     }
 
+    public function test_reassigned_client_takes_its_appointments_to_the_new_commercial(): void
+    {
+        $bob = User::factory()->create();
+
+        $this->putJson("/api/v1/clients/{$this->aliceClient->id}", ['user_id' => $bob->id])->assertOk();
+
+        // le RDV suit le client : Bob le gère, Alice n'y a plus accès
+        $this->assertSame($bob->id, $this->aliceAppointment->fresh()->user_id);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'UPDATE', 'table_name' => 'appointments', 'row_id' => $this->aliceAppointment->id]);
+
+        Sanctum::actingAs($this->alice);
+        $this->getJson("/api/v1/appointments/{$this->aliceAppointment->id}")->assertForbidden();
+
+        Sanctum::actingAs($bob);
+        $this->getJson("/api/v1/appointments/{$this->aliceAppointment->id}")->assertOk();
+    }
+
     public function test_appointment_created_by_manager_belongs_to_the_clients_commercial(): void
     {
         $this->postJson('/api/v1/appointments', [

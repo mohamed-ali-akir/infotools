@@ -7,11 +7,13 @@
 */
 
 return [
-    // URI complète avec le port. Recommandé en production : ldaps://dc01.corp.local:636
-    'host' => env('LDAP_HOST', 'ldap://localhost:389'),
+    // URI complète avec le port, chiffrée par défaut (LDAPS, port 636).
+    // Hors APP_ENV=local, une connexion non chiffrée est refusée (ldap:// n'est accepté qu'avec LDAP_TLS=true).
+    'host' => env('LDAP_HOST', 'ldaps://localhost:636'),
     'base_dn' => env('LDAP_BASE_DN', 'DC=corp,DC=local'),
     'domain' => env('LDAP_DOMAIN', 'corp.local'),
-    // Groupes AD donnant accès au CRM (nom du CN). Tout autre utilisateur est refusé.
+    // Groupes AD donnant accès au CRM : nom du CN, ou DN complet pour exiger une OU précise
+    // (ex. CN=Commerciaux,OU=Groupes,DC=corp,DC=local). Tout autre utilisateur est refusé.
     'commercial_group' => env('LDAP_COMMERCIAL_GROUP', 'Commerciaux'),
     'manager_group' => env('LDAP_MANAGER_GROUP', 'Responsables'),
     // STARTTLS sur ldap:// ; si la négociation échoue, la connexion est refusée.
