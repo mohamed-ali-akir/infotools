@@ -29,6 +29,7 @@ CREATE TABLE `appointments` (
   KEY `appointments_user_id_foreign` (`user_id`),
   KEY `appointments_client_id_foreign` (`client_id`),
   KEY `appointments_starts_at_index` (`starts_at`),
+  KEY `appointments_user_id_starts_at_index` (`user_id`,`starts_at`),
   CONSTRAINT `appointments_client_id_foreign` FOREIGN KEY (`client_id`) REFERENCES `clients` (`id`) ON DELETE CASCADE,
   CONSTRAINT `appointments_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -86,6 +87,7 @@ CREATE TABLE `clients` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `clients_user_id_foreign` (`user_id`),
+  KEY `clients_user_id_name_index` (`user_id`,`name`),
   CONSTRAINT `clients_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -200,6 +202,7 @@ CREATE TABLE `purchases` (
   PRIMARY KEY (`id`),
   KEY `purchases_client_id_foreign` (`client_id`),
   KEY `purchases_product_id_foreign` (`product_id`),
+  KEY `purchases_client_id_purchased_at_index` (`client_id`,`purchased_at`),
   CONSTRAINT `purchases_client_id_foreign` FOREIGN KEY (`client_id`) REFERENCES `clients` (`id`) ON DELETE CASCADE,
   CONSTRAINT `purchases_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
