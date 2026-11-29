@@ -73,9 +73,13 @@ class AppServiceProvider extends ServiceProvider
         // Les noms 'login' et 'api' sont utilisés dans les routes : ->middleware('throttle:login').
         // Au-delà de la limite, Laravel répond automatiquement 429 Too Many Requests.
 
-        // 5 tentatives de connexion / minute par IP + identifiant
-        RateLimiter::for('login', fn (Request $r) => Limit::perMinute(5)
-            ->by($r->ip().'|'.strtolower((string) $r->input('username'))));
+        // 5 tentatives de connexion / minute par IP + identifiant, ET 20 / minute par IP tous
+        // identifiants confondus : sinon il suffirait de changer d'identifiant à chaque essai
+        // pour tester un mot de passe courant sur tous les comptes (« password spraying »).
+        RateLimiter::for('login', fn (Request $r) => [
+            Limit::perMinute(5)->by('login|'.$r->ip().'|'.mb_strtolower((string) $r->input('username'))),
+            Limit::perMinute(20)->by('login-ip|'.$r->ip()),
+        ]);
 
         // 60 requêtes / minute par utilisateur sur les routes API protégées
         RateLimiter::for('api', fn (Request $r) => Limit::perMinute(60)
