@@ -7,6 +7,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /** Les 3 requêtes d'analyse de docs/requetes-audit.sql et l'export CSV fonctionnent sur le jeu d'essai. */
@@ -49,6 +50,12 @@ class AuditQueriesTest extends TestCase
 
         $this->assertSame(1, User::where('role', User::ROLE_MANAGER)->count());
         $this->assertSame(3, User::where('role', User::ROLE_COMMERCIAL)->count());
+
+        // mot de passe local inutilisé (connexion par l'annuaire) : aléatoire et différent pour chaque compte
+        $users = User::all();
+        $this->assertCount(4, $users->pluck('password')->unique());
+        $this->assertFalse(Hash::check('password', $users->first()->password));
+        $this->assertTrue($users->every(fn (User $u) => $u->remember_token === null));
     }
 
     public function test_audit_logs_can_be_exported_to_csv(): void

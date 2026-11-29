@@ -16,10 +16,10 @@
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `created_at`, `updated_at`, `username`, `role`) VALUES (1,'Claire Leroy','claire.leroy@corp.local','2026-11-18 16:36:29','$2y$12$pZcuOuNheDqDGCeiKwCH3u.hM9k4cLYSnpaLuUH3VzD9syNeF.dEu','i83qPUhn9s','2026-11-18 16:36:29','2026-11-18 16:36:29','claire.leroy','responsable'),
-(2,'Alice Martin','alice.martin@corp.local','2026-11-18 16:36:29','$2y$12$pZcuOuNheDqDGCeiKwCH3u.hM9k4cLYSnpaLuUH3VzD9syNeF.dEu','UENkk0F2i1','2026-11-18 16:36:29','2026-11-18 16:36:29','alice.martin','commercial'),
-(3,'Bob Durand','bob.durand@corp.local','2026-11-18 16:36:29','$2y$12$pZcuOuNheDqDGCeiKwCH3u.hM9k4cLYSnpaLuUH3VzD9syNeF.dEu','52QjVRXgZR','2026-11-18 16:36:29','2026-11-18 16:36:29','bob.durand','commercial'),
-(4,'David Moreau','david.moreau@corp.local','2026-11-18 16:36:29','$2y$12$pZcuOuNheDqDGCeiKwCH3u.hM9k4cLYSnpaLuUH3VzD9syNeF.dEu','wktvIu5GOT','2026-11-18 16:36:29','2026-11-18 16:36:29','david.moreau','commercial');
+INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `created_at`, `updated_at`, `username`, `role`) VALUES (1,'Claire Leroy','claire.leroy@corp.local','2026-11-18 16:36:29','$2y$12$qCp7/svWxfCvZXGf0Pw5huRdWiKLGfCzbmxXHraZLB.saXVx2UnR2',NULL,'2026-11-18 16:36:29','2026-11-18 16:36:29','claire.leroy','responsable'),
+(2,'Alice Martin','alice.martin@corp.local','2026-11-18 16:36:29','$2y$12$53ud9L8pGkWZZ9KXZhnzR.XVk0y5UPeSDOEKeiOBAw5OOe5750X8W',NULL,'2026-11-18 16:36:29','2026-11-18 16:36:29','alice.martin','commercial'),
+(3,'Bob Durand','bob.durand@corp.local','2026-11-18 16:36:29','$2y$12$qVd6InDRc7u9PaYiw2/N/eEu.xgGUeTm3izr7PJ.5eOiIR7F00XYC',NULL,'2026-11-18 16:36:29','2026-11-18 16:36:29','bob.durand','commercial'),
+(4,'David Moreau','david.moreau@corp.local','2026-11-18 16:36:29','$2y$12$0puFRxc/49R20Gc6xk1ne.pSYs3YQYHSviBhMFTpgODI8j0c6gxzu',NULL,'2026-11-18 16:36:29','2026-11-18 16:36:29','david.moreau','commercial');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 
