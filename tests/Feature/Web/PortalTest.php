@@ -7,7 +7,6 @@ use App\Models\Client;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\User;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,13 +17,6 @@ use Tests\TestCase;
 class PortalTest extends TestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        // Laravel 13 : VerifyCsrfToken est devenu PreventRequestForgery (jeton + vérification d'origine)
-        $this->withoutMiddleware(PreventRequestForgery::class);
-    }
 
     public function test_guest_is_redirected_to_login(): void
     {
