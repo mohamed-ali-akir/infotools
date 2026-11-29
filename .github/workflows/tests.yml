@@ -1,10 +1,23 @@
-# Intégration continue : à chaque push, les tests tournent sur GitHub avec PHP 8.4 et Pest,
+# Intégration continue : à chaque push sur les branches principales et à chaque PR, les tests tournent sur GitHub avec PHP 8.4 et Pest,
 # sur SQLite (avec mesure de couverture ≥ 60 %) et sur MySQL 8.
 name: Tests
 
+# Une seule exécution par changement : push sur les branches principales, ou PR.
+# (avant, chaque push d'une branche avec PR lançait les tests deux fois)
 on:
   push:
+    branches: [main, claude/exciting-edison-wb7gvq]
   pull_request:
+  workflow_dispatch:
+
+# Le jeton GitHub ne sert qu'à lire le code : aucun droit d'écriture
+permissions:
+  contents: read
+
+# Un nouveau push annule l'exécution encore en cours sur la même branche
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   tests:
@@ -26,9 +39,12 @@ jobs:
         options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
 
     steps:
-      - uses: actions/checkout@v5
+      # Actions épinglées par empreinte (SHA) : une étiquette déplacée ne peut pas changer le code exécuté
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
           extensions: ldap, pdo_sqlite, pdo_mysql, mbstring
