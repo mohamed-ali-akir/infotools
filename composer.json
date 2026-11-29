@@ -1,11 +1,13 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "mohamed-ali-akir/infotools",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "CRM web Laravel des commerciaux InfoTools : clients, rendez-vous, achats, portail web, API Sanctum et connexion Active Directory.",
     "keywords": [
         "laravel",
-        "framework"
+        "crm",
+        "active-directory",
+        "bts-sio"
     ],
     "license": "MIT",
     "require": {
