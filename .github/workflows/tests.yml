@@ -53,6 +53,9 @@ jobs:
       - name: Dépendances
         run: composer install --no-interaction --no-progress --prefer-dist
 
+      - name: Failles connues dans les dépendances
+        run: composer audit
+
       - name: Configuration
         run: |
           cp .env.example .env
