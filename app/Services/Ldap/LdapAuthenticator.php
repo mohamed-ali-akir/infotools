@@ -128,23 +128,39 @@ class LdapAuthenticator implements LdapAuthenticatorInterface
      * Déduit le rôle CRM à partir des DN de groupes (attribut memberOf).
      * Exemple de DN : « CN=Commerciaux,OU=Groupes,DC=corp,DC=local » → groupe « commerciaux ».
      * Le groupe responsable l'emporte sur le groupe commercial.
+     * Le groupe configuré peut être un simple nom (CN, comparé au CN de chaque groupe) ou un DN
+     * complet (« CN=Commerciaux,OU=Groupes,DC=corp,DC=local ») : dans ce cas, un groupe du même nom
+     * créé dans une autre OU ne donne aucun droit.
      * Méthode « static » et sans réseau : elle peut être testée seule (tests/Unit/LdapRoleTest.php).
      */
     public static function roleFromGroups(array $memberOf): ?string
     {
-        $groups = [];
+        $cns = [];
+        $dns = [];
         foreach ($memberOf as $key => $dn) {
             // l'extension ldap ajoute une clé 'count' qu'on ignore ; on extrait le CN de chaque DN
             if ($key !== 'count' && preg_match('/^CN=([^,]+),/i', $dn, $m)) {
-                $groups[] = mb_strtolower($m[1]);
+                $cns[] = mb_strtolower($m[1]);
+                $dns[] = self::normalizeDn($dn);
             }
         }
 
+        // un « = » dans la configuration = DN complet ; sinon nom du groupe seul
+        $isMember = fn (string $group) => str_contains($group, '=')
+            ? in_array(self::normalizeDn($group), $dns, true)
+            : in_array(mb_strtolower($group), $cns, true);
+
         // match(true) = enchaînement de conditions : la 1re vraie gagne
         return match (true) {
-            in_array(mb_strtolower(config('ldap.manager_group')), $groups, true) => User::ROLE_MANAGER,
-            in_array(mb_strtolower(config('ldap.commercial_group')), $groups, true) => User::ROLE_COMMERCIAL,
+            $isMember((string) config('ldap.manager_group')) => User::ROLE_MANAGER,
+            $isMember((string) config('ldap.commercial_group')) => User::ROLE_COMMERCIAL,
             default => null,
         };
+    }
+
+    /** DN en minuscules, sans espaces autour des virgules : « CN=A, OU=B » et « cn=a,ou=b » sont égaux. */
+    private static function normalizeDn(string $dn): string
+    {
+        return mb_strtolower(preg_replace('/\s*,\s*/', ',', trim($dn)));
     }
 }
