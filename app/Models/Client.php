@@ -23,6 +23,9 @@ class Client extends Model
 
     public const STATUSES = ['prospect', 'client'];
 
+    // Longueur maximale prise en compte pour la recherche (scopeFilter)
+    public const SEARCH_MAX_LENGTH = 100;
+
     // Colonnes remplissables via Client::create([...]) ou $client->update([...])
     protected $fillable = ['user_id', 'name', 'email', 'phone', 'company', 'address', 'status'];
 
@@ -70,13 +73,14 @@ class Client extends Model
     /**
      * Recherche (nom, société ou email) et filtre par statut, utilisés par la liste
      * du portail et par l'API : Client::filter(['q' => 'garage', 'status' => 'prospect']).
-     * Les valeurs vides sont ignorées ; un statut inconnu aussi.
+     * Les valeurs vides sont ignorées ; un statut inconnu aussi. La recherche est coupée à
+     * 100 caractères : un texte géant ferait trois LIKE '%…%' coûteux pour rien.
      *
      * @param  array{q?: ?string, status?: ?string}  $filters
      */
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        $search = trim((string) ($filters['q'] ?? ''));
+        $search = mb_substr(trim((string) ($filters['q'] ?? '')), 0, self::SEARCH_MAX_LENGTH);
         $status = $filters['status'] ?? null;
 
         return $query
