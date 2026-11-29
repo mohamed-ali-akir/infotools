@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -113,6 +114,16 @@ class Client extends Model
     {
         // créer via la relation remplit client_id automatiquement
         return $this->appointments()->create(['user_id' => $this->user_id] + $data);
+    }
+
+    /**
+     * Achats du client, du plus récent au plus ancien, avec le produit acheté.
+     * with('product:...') charge les produits en UNE requête (évite une requête par achat).
+     * Utilisé par l'API et par le portail : une seule requête à maintenir.
+     */
+    public function purchaseHistory(): Collection
+    {
+        return $this->purchases()->with('product:id,name,sku')->orderByDesc('purchased_at')->get();
     }
 
     /** Supprime le client avec ses RDV et achats, en TRANSACTION : tout ou rien. */
