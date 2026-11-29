@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use RuntimeException;
 
 /**
  * SERVICE PROVIDER = la classe de configuration exécutée au démarrage de l'application
@@ -27,12 +28,21 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Quand un constructeur demande LdapAuthenticatorInterface, Laravel donne :
-        //  - l'annuaire simulé si LDAP_FAKE=true dans .env (développement) ;
+        //  - l'annuaire simulé si LDAP_FAKE=true dans .env (développement, jamais en production) ;
         //  - le vrai Active Directory sinon.
-        // (condition ? valeurSiVrai : valeurSiFaux) = opérateur ternaire
-        $this->app->bind(LdapAuthenticatorInterface::class, fn () => config('ldap.fake')
-            ? new FakeLdapAuthenticator
-            : new LdapAuthenticator);
+        // L'annuaire simulé accepte « password » pour tous les comptes : en production, on refuse
+        // de démarrer la connexion plutôt que d'ouvrir le CRM à n'importe qui (LDAP_FAKE oublié à true).
+        $this->app->bind(LdapAuthenticatorInterface::class, function () {
+            if (! config('ldap.fake')) {
+                return new LdapAuthenticator;
+            }
+
+            if ($this->app->isProduction()) {
+                throw new RuntimeException('LDAP_FAKE=true est interdit en production : mettre LDAP_FAKE=false dans .env.');
+            }
+
+            return new FakeLdapAuthenticator;
+        });
     }
 
     /** boot() : configuration exécutée une fois tout chargé. */

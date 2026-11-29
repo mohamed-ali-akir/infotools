@@ -3,6 +3,7 @@
 namespace App\Services\Ldap;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Authentification réelle sur l'Active Directory, avec l'extension PHP « ldap ».
@@ -17,6 +18,14 @@ class LdapAuthenticator implements LdapAuthenticatorInterface
     {
         // Un mot de passe vide = bind anonyme côté LDAP (accepté par l'AD !) : à refuser explicitement.
         if ($username === '' || $password === '') {
+            return null;
+        }
+
+        // Le mot de passe part vers le contrôleur de domaine : hors poste de développement (APP_ENV=local),
+        // on exige un canal chiffré (ldaps:// ou STARTTLS) au lieu d'envoyer le mot de passe en clair.
+        if (! self::isEncrypted() && ! app()->isLocal()) {
+            Log::error('LDAP : connexion non chiffrée refusée. Utiliser LDAP_HOST=ldaps://...:636 ou LDAP_TLS=true.');
+
             return null;
         }
 
@@ -37,12 +46,16 @@ class LdapAuthenticator implements LdapAuthenticatorInterface
 
         // TLS demandé mais impossible : on refuse plutôt que d'envoyer le mot de passe en clair
         if (config('ldap.use_tls') && ! @ldap_start_tls($conn)) {
+            @ldap_unbind($conn); // on ferme la connexion dans tous les cas
+
             return null;
         }
 
         // Bind avec le compte de l'utilisateur (format UPN : alice.martin@corp.local).
         // Si le mot de passe est faux, l'AD refuse et ldap_bind renvoie false.
         if (! @ldap_bind($conn, $username.'@'.config('ldap.domain'), $password)) {
+            @ldap_unbind($conn);
+
             return null;
         }
 
@@ -76,6 +89,15 @@ class LdapAuthenticator implements LdapAuthenticatorInterface
             'email' => $entry['mail'][0] ?? null,
             'role' => $role,
         ];
+    }
+
+    /**
+     * Vrai si la connexion configurée est chiffrée : URI en ldaps:// (port 636) ou STARTTLS (LDAP_TLS=true).
+     * Méthode « static » et sans réseau : testée seule (tests/Unit/LdapTlsTest.php).
+     */
+    public static function isEncrypted(): bool
+    {
+        return str_starts_with(strtolower((string) config('ldap.host')), 'ldaps://') || (bool) config('ldap.use_tls');
     }
 
     /**

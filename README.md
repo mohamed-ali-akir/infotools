@@ -57,7 +57,9 @@ php artisan test
 
 Sous Windows, `cp` devient `Copy-Item` et `touch` devient `New-Item database\database.sqlite -ItemType File`.
 
-Ouvre ensuite `http://infotools.test`. Avec l'annuaire simulé (`LDAP_FAKE=true`), le mot de passe est `password` pour :
+`.env.example` livre `LDAP_FAKE=false`, la valeur sûre. Pour tester sans Active Directory sur ton poste, mets `LDAP_FAKE=true` dans `.env` puis lance `php artisan config:clear` (l'annuaire simulé est refusé si `APP_ENV=production`).
+
+Ouvre ensuite `http://infotools.test`. Avec l'annuaire simulé, le mot de passe est `password` pour :
 - `claire.leroy` (responsable) ;
 - `alice.martin`, `bob.durand`, `david.moreau` (commerciaux).
 

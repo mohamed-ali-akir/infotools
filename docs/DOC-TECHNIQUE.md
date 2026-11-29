@@ -115,7 +115,7 @@ Sous Windows PowerShell, `cp` devient `Copy-Item` et `touch` devient `New-Item d
 
 Avec Herd, l'application est servie sur `http://infotools.test`. Sinon, lance `php artisan serve`.
 
-**Comptes de test** (annuaire simulé, `LDAP_FAKE=true`, mot de passe `password`) :
+**Comptes de test** : `.env.example` livre `LDAP_FAKE=false` (valeur sûre). Sur ton poste, mets `LDAP_FAKE=true` dans `.env` puis `php artisan config:clear` pour activer l'annuaire simulé (mot de passe `password`) :
 - `claire.leroy` : responsable ;
 - `alice.martin`, `bob.durand`, `david.moreau` : commerciaux, chacun avec 2 prospects, 3 clients, des RDV passés et à venir, et des achats.
 
@@ -134,12 +134,12 @@ Le `.env` n'est **jamais versionné** (il contient `APP_KEY`). Le modèle est `.
 | `DB_CONNECTION` (+ `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` si MySQL) | `sqlite` | `sqlite` ou `mysql` | base |
 | `SANCTUM_EXPIRATION` | `480` | `480` | durée de validité d'un jeton d'API, en minutes (8 h) |
 | `SESSION_DRIVER` / `CACHE_STORE` | `database` | `database` | sessions et cache (utilisé aussi par la limitation de débit) |
-| `LDAP_HOST` | — | `ldaps://dc01.domaine:636` | contrôleur de domaine. **Un AD refuse `ldap://` sans chiffrement** |
+| `LDAP_HOST` | `ldaps://dc01.corp.local:636` | `ldaps://dc01.domaine:636` | contrôleur de domaine. Hors `APP_ENV=local`, l'application **refuse** `ldap://` sans `LDAP_TLS=true` (et un AD le refuse aussi) |
 | `LDAP_TLS` | `false` | `true` si `ldap://` | STARTTLS ; un échec de négociation refuse la connexion |
 | `LDAP_CA_CERT` | vide | chemin d'un `.pem` | autorité interne qui a signé le certificat du DC (sinon la connexion TLS échoue) |
 | `LDAP_BASE_DN` / `LDAP_DOMAIN` | `DC=corp,DC=local` / `corp.local` | ceux du domaine | recherche et suffixe UPN |
 | `LDAP_COMMERCIAL_GROUP` / `LDAP_MANAGER_GROUP` | `Commerciaux` / `Responsables` | CN des groupes | rôles (nom du groupe responsable **à confirmer par l'équipe SISR**) |
-| `LDAP_FAKE` | `true` | **`false`** | annuaire simulé, **jamais en production** |
+| `LDAP_FAKE` | `true` sur son poste (`false` dans `.env.example`) | **`false`** | annuaire simulé ; à `true` avec `APP_ENV=production`, la connexion lève une erreur |
 
 Le fuseau horaire est fixé à `Europe/Paris` dans `config/app.php`.
 
