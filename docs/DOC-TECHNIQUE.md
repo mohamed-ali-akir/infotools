@@ -417,7 +417,7 @@ Liste complète : `php artisan route:list --except-vendor`.
 
 **Commandes :**
 - `php artisan audit:analyse` affiche les 3 requêtes d'analyse : RDV modifiés plus de 2 fois par semaine, suppressions par utilisateur, tentatives d'accès refusées par utilisateur (détection d'IDOR) ;
-- `php artisan audit:export [fichier.csv]` exporte le journal en CSV.
+- `php artisan audit:export [fichier.csv]` exporte le journal en CSV (par défaut `storage/app/audit-logs.csv` ; un chemin hors de `storage/` est refusé).
 
 Les requêtes elles-mêmes sont dans `docs/requetes-audit.sql` (SQLite) et `docs/requetes-audit-mysql.sql`.
 
@@ -497,6 +497,12 @@ chown -R www-data:www-data storage bootstrap/cache database
 
 ```bash
 php artisan optimize
+```
+
+**6 bis. Planificateur :** une ligne cron lance les tâches planifiées (purge nocturne des jetons d'API expirés, `routes/console.php`) :
+
+```bash
+* * * * * cd /var/www/infotools && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 **7. Configurer Nginx :** `root /var/www/infotools/public;` (seul `public/` est exposé), avec ce bloc :
