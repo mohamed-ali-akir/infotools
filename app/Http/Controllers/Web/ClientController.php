@@ -61,7 +61,7 @@ class ClientController extends Controller
     /** PUT /clients/{client} */
     public function update(UpdateClientRequest $request, Client $client): RedirectResponse
     {
-        $client->update($request->validated());
+        $client->updateWithAppointments($request->validated()); // transaction : client et RDV ensemble
 
         return redirect()->route('clients.index')->with('status', 'Client modifié.');
     }
