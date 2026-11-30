@@ -32,6 +32,10 @@ class ValidationTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('status');
         $this->putJson("/api/v1/clients/{$this->client->id}", ['status' => null])
             ->assertStatus(422)->assertJsonValidationErrors('status');
+        // un commercial n'a pas le droit d'envoyer user_id, même vide
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['user_id' => null])
+            ->assertStatus(422)->assertJsonValidationErrors('user_id');
+        $this->assertSame($this->user->id, $this->client->fresh()->user_id);
 
         Sanctum::actingAs(User::factory()->manager()->create());
         $this->putJson("/api/v1/clients/{$this->client->id}", ['user_id' => null])
