@@ -329,7 +329,7 @@ Liste complète : `php artisan route:list --except-vendor`.
 | GET | `/me` | — | 200 utilisateur |
 | GET | `/products?page=` | — | 200 `{data, links, meta}` (20 par page) |
 | GET | `/clients?q=&status=&page=` | recherche nom / société / email, statut | 200 `{data, links, meta}` |
-| POST | `/clients` | `{name*, email, phone, company, address, status, user_id (responsable)}` | **201** client |
+| POST | `/clients` | `{name*, email, phone, company, address, status, user_id (obligatoire pour le responsable, interdit au commercial)}` | **201** client |
 | GET / PUT / DELETE | `/clients/{id}` | champs à modifier (PUT) | 200 / 200 / **204** (cascade) |
 | GET | `/clients/{id}/purchases` | — | 200 `{client, purchases[], total}` |
 | GET | `/appointments` | `?period=past` pour l'historique (100 derniers) | 200 tableau de RDV |

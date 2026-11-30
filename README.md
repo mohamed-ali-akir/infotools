@@ -14,7 +14,7 @@ Application **Laravel** qui permet aux commerciaux d'InfoTools de suivre leurs c
 - **Accueil** avec les rendez-vous à venir, **historique** des rendez-vous passés.
 - **Rendez-vous, clients et prospects** : ajout, modification, suppression, recherche et filtre par statut.
 - **Catalogue des produits** et **récapitulatif des achats** d'un client.
-- **Droits** : le responsable voit tout et peut attribuer un client à un commercial ; un commercial ne voit que ses données.
+- **Droits** : le responsable voit tout et attribue chaque client qu'il crée à un commercial ; un commercial ne voit que ses données.
 - **Journal d'audit** de chaque création, modification et suppression (valeurs avant et après), des connexions et des accès refusés, avec 3 requêtes d'analyse.
 - **API REST v1** avec jetons Sanctum qui expirent après 8 h.
 
@@ -67,7 +67,7 @@ Ouvre ensuite `http://infotools.test` avec Herd, ou lance `php artisan serve` et
 php artisan test
 ```
 
-114 tests : 108 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
+116 tests : 110 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
 
 Ils couvrent :
 - les droits (IDOR, responsable, réattribution d'un client) ;
