@@ -16,6 +16,7 @@ return [
     'max' => [
         'string' => 'Le champ :attribute ne doit pas dépasser :max caractères.',
     ],
+    'missing' => 'Vous n\'avez pas le droit de renseigner le champ :attribute.',
     'not_regex' => 'Le champ :attribute contient des caractères interdits (< ou >).',
     'prohibited' => 'Vous n\'avez pas le droit de renseigner le champ :attribute.',
     'regex' => 'Le format du champ :attribute est invalide.',

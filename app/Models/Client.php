@@ -93,8 +93,9 @@ class Client extends Model
     }
 
     /**
-     * Crée un client. Il est rattaché au commercial choisi par le responsable (user_id),
-     * sinon à son créateur. Utilisé par le portail ET par l'API : une seule règle.
+     * Crée un client. Il est rattaché au commercial choisi par le responsable (user_id, obligatoire
+     * pour lui : voir StoreClientRequest), sinon au commercial qui le crée.
+     * Utilisé par le portail ET par l'API : une seule règle.
      *
      * @param  array<string, mixed>  $data  données validées par StoreClientRequest
      */
@@ -124,6 +125,18 @@ class Client extends Model
     public function purchaseHistory(): Collection
     {
         return $this->purchases()->with('product:id,name,sku')->orderByDesc('purchased_at')->get();
+    }
+
+    /**
+     * Modifie le client, en TRANSACTION : si le commercial change, ses RDV sont transférés
+     * dans la même transaction (événement updated de booted()). Si un transfert échoue,
+     * le client garde son ancien commercial : jamais un client chez Bob et ses RDV chez Alice.
+     *
+     * @param  array<string, mixed>  $data  données validées par UpdateClientRequest
+     */
+    public function updateWithAppointments(array $data): void
+    {
+        DB::transaction(fn () => $this->update($data));
     }
 
     /** Supprime le client avec ses RDV et achats, en TRANSACTION : tout ou rien. */

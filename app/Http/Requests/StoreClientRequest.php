@@ -31,10 +31,15 @@ class StoreClientRequest extends FormRequest
             // « nullable » laissait passer null jusqu'à la base (colonne NOT NULL) : erreur SQL 500 au lieu d'un 422.
             'status' => ['sometimes', 'required', Rule::in(Client::STATUSES)],  // prospect ou client uniquement
             // Seul le responsable peut attribuer un client à un commercial (qui doit exister et être commercial).
-            // Pour un commercial, envoyer user_id est interdit (prohibited) : anti-IDOR.
+            // Il DOIT le choisir (required) : sans user_id, le client serait rattaché au responsable lui-même,
+            // alors que seuls les commerciaux suivent des clients. (En modification, UpdateClientRequest
+            // ajoute « sometimes » : le champ reste facultatif.)
+            // Pour un commercial, envoyer user_id est interdit : anti-IDOR. « missing » refuse le champ
+            // même vide : « prohibited » laissait passer user_id = null, écrit tel quel en base
+            // à la modification (colonne NOT NULL : erreur SQL 500 au lieu d'un 422).
             'user_id' => $this->user()->isManager()
-                ? ['sometimes', 'required', 'integer', Rule::exists('users', 'id')->where('role', User::ROLE_COMMERCIAL)]
-                : ['prohibited'],
+                ? ['required', 'integer', Rule::exists('users', 'id')->where('role', User::ROLE_COMMERCIAL)]
+                : ['missing'],
         ];
     }
 }

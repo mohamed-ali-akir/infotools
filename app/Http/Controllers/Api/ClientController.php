@@ -57,7 +57,7 @@ class ClientController extends Controller
     /** PUT /api/v1/clients/{client} → droits vérifiés dans UpdateClientRequest::authorize() */
     public function update(UpdateClientRequest $request, Client $client): ClientResource
     {
-        $client->update($request->validated());
+        $client->updateWithAppointments($request->validated()); // transaction : client et RDV ensemble
 
         return new ClientResource($client);
     }
