@@ -65,6 +65,14 @@ class ManagerAccessTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('user_id'); // seulement vers un commercial
     }
 
+    public function test_manager_must_choose_the_commercial_of_a_new_client(): void
+    {
+        // sans user_id, le client aurait été rattaché au responsable lui-même
+        $this->postJson('/api/v1/clients', ['name' => 'Sans commercial'])
+            ->assertStatus(422)->assertJsonValidationErrors('user_id');
+        $this->assertDatabaseMissing('clients', ['name' => 'Sans commercial']);
+    }
+
     public function test_reassigned_client_takes_its_appointments_to_the_new_commercial(): void
     {
         $bob = User::factory()->create();
@@ -80,6 +88,21 @@ class ManagerAccessTest extends TestCase
 
         Sanctum::actingAs($bob);
         $this->getJson("/api/v1/appointments/{$this->aliceAppointment->id}")->assertOk();
+    }
+
+    public function test_failed_appointment_transfer_keeps_the_client_with_its_commercial(): void
+    {
+        $bob = User::factory()->create();
+        // panne simulée pendant le transfert des RDV (base indisponible, contrainte...)
+        Appointment::updating(fn () => throw new \RuntimeException('panne simulée'));
+
+        $this->putJson("/api/v1/clients/{$this->aliceClient->id}", ['user_id' => $bob->id, 'name' => 'Renommé'])
+            ->assertStatus(500);
+
+        // tout ou rien : le client n'a pas changé, il ne part pas chez Bob sans ses RDV
+        $this->assertSame($this->alice->id, $this->aliceClient->fresh()->user_id);
+        $this->assertSame($this->aliceClient->name, $this->aliceClient->fresh()->name);
+        $this->assertSame($this->alice->id, $this->aliceAppointment->fresh()->user_id);
     }
 
     public function test_appointment_created_by_manager_belongs_to_the_clients_commercial(): void
