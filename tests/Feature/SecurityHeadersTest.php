@@ -50,11 +50,4 @@ class SecurityHeadersTest extends TestCase
         $this->assertFalse((require base_path('config/session.php'))['secure']); // APP_ENV=testing
         $this->assertSame('false', $this->envExample('APP_DEBUG'));
     }
-
-    private function envExample(string $key): ?string
-    {
-        preg_match('/^'.$key.'=(.*)$/m', (string) file_get_contents(base_path('.env.example')), $m);
-
-        return isset($m[1]) ? trim($m[1]) : null;
-    }
 }
