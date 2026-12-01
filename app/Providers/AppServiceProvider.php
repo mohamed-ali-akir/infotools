@@ -76,10 +76,17 @@ class AppServiceProvider extends ServiceProvider
         // 5 tentatives de connexion / minute par IP + identifiant, ET 20 / minute par IP tous
         // identifiants confondus : sinon il suffirait de changer d'identifiant à chaque essai
         // pour tester un mot de passe courant sur tous les comptes (« password spraying »).
-        RateLimiter::for('login', fn (Request $r) => [
-            Limit::perMinute(5)->by('login|'.$r->ip().'|'.mb_strtolower((string) $r->input('username'))),
-            Limit::perMinute(20)->by('login-ip|'.$r->ip()),
-        ]);
+        // Le limiteur passe AVANT la validation : un identifiant envoyé en tableau (username[]=x)
+        // ne doit pas faire planter la conversion en texte (erreur 500). Il compte alors comme
+        // un identifiant vide, et LoginRequest le refuse ensuite (422).
+        RateLimiter::for('login', function (Request $r) {
+            $username = $r->input('username');
+
+            return [
+                Limit::perMinute(5)->by('login|'.$r->ip().'|'.mb_strtolower(is_string($username) ? $username : '')),
+                Limit::perMinute(20)->by('login-ip|'.$r->ip()),
+            ];
+        });
 
         // 60 requêtes / minute par utilisateur sur les routes API protégées
         RateLimiter::for('api', fn (Request $r) => Limit::perMinute(60)

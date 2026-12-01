@@ -67,7 +67,7 @@ Ouvre ensuite `http://infotools.test` avec Herd, ou lance `php artisan serve` et
 php artisan test
 ```
 
-116 tests : 110 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
+124 tests : 118 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
 
 Ils couvrent :
 - les droits (IDOR, responsable, réattribution d'un client) ;
@@ -78,7 +78,7 @@ Ils couvrent :
 - le journal d'audit et ses requêtes d'analyse ;
 - les garde-fous de l'annuaire (TLS obligatoire hors poste local, annuaire simulé interdit en production).
 
-La CI lance aussi les tests sur MySQL 8, `composer audit` et la mesure de couverture. La couverture est mesurée sur le **périmètre API** fixé par le cahier des charges : contrôleurs API, middleware, FormRequests, ressources, Policies et services. Ce périmètre est couvert à **100 %** (exigence : 60 %). Les contrôleurs du portail et les modèles sont hors de cette mesure, mais testés par les tests Feature. Le détail et la justification sont dans [docs/couverture.md](docs/couverture.md).
+La CI lance aussi les tests sur MySQL 8, `composer audit`, Pint (`pint --test`) et la mesure de couverture. La couverture est mesurée sur le **périmètre API** fixé par le cahier des charges : contrôleurs API, middleware, FormRequests, ressources, Policies et services. Ce périmètre est couvert à **100 %** (exigence : 60 %). Les contrôleurs du portail et les modèles sont hors de cette mesure, mais testés par les tests Feature. Le détail et la justification sont dans [docs/couverture.md](docs/couverture.md).
 
 ## Architecture
 
@@ -95,11 +95,11 @@ Le portail et l'API partagent les mêmes règles de validation, de droits, de lo
 
 - Mot de passe vérifié par l'AD seulement, jamais stocké ; LDAPS ou STARTTLS obligatoire hors `APP_ENV=local`.
 - Accès réservé aux groupes AD configurés (nom du groupe ou DN complet).
-- Protection IDOR par Policies sur chaque action, et accès refusés journalisés (`ACCESS_DENIED`).
+- Protection IDOR par Policies sur chaque action, et accès refusés à un client ou un RDV existant journalisés (`ACCESS_DENIED`). À la création, un client ou un commercial interdit est refusé par la validation (422), sans ligne d'audit.
 - Validation serveur de chaque champ (FormRequests), échappement Blade contre le XSS.
-- Limitation de débit : 5 essais de connexion par minute par identifiant et 20 par IP, 60 requêtes d'API par minute.
+- Limitation de débit : 5 essais de connexion par minute pour un même identifiant depuis une même adresse IP, 20 par minute par adresse IP tous identifiants confondus, 60 requêtes d'API par minute par utilisateur.
 - Jetons d'API qui expirent après 8 h, révoqués à la déconnexion, purgés chaque nuit.
-- En-têtes HTTP (CSP, HSTS, `X-Frame-Options`…), HTTPS forcé et cookie de session « secure » en production.
+- En-têtes HTTP (CSP, HSTS, `X-Frame-Options`…) ; en production, liens générés en HTTPS et cookie de session « secure ». La redirection de HTTP vers HTTPS est à régler sur le serveur web.
 - `.env.example` sûr par défaut : `APP_DEBUG=false`, `LDAP_FAKE=false`, LDAPS.
 
 ## Limites connues

@@ -12,7 +12,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'CRM') – CRM Commerciaux</title>
+    <title>@yield('title', 'Accueil') – CRM InfoTools</title>
     <style>
         body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#222}
         nav{background:#1f3a5f;color:#fff;padding:.8rem 1.5rem;display:flex;gap:1.2rem;align-items:center}
@@ -36,7 +36,7 @@
 {{-- @auth : ce bloc ne s'affiche que si un utilisateur est connecté --}}
 @auth
     <nav>
-        <strong>CRM</strong>
+        <strong>CRM InfoTools</strong>
         <a href="{{ route('dashboard') }}">Accueil</a>
         <a href="{{ route('clients.index') }}">{{ auth()->user()->isManager() ? 'Clients' : 'Mes clients' }}</a>
         <a href="{{ route('appointments.index') }}">Historique</a>

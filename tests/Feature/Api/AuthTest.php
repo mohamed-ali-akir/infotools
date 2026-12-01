@@ -82,4 +82,21 @@ class AuthTest extends TestCase
         $this->app['auth']->forgetGuards(); // nouvelle requête : l'utilisateur n'est plus mémorisé
         $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
     }
+
+    public function test_an_empty_expiration_setting_keeps_the_8_hour_limit(): void
+    {
+        // SANCTUM_EXPIRATION= (vide) donnait 0, que Sanctum lit comme « le jeton n'expire jamais »
+        foreach (['', '0'] as $value) {
+            $_SERVER['SANCTUM_EXPIRATION'] = $_ENV['SANCTUM_EXPIRATION'] = $value;
+            putenv("SANCTUM_EXPIRATION={$value}");
+            try {
+                $config = require base_path('config/sanctum.php');
+            } finally {
+                unset($_SERVER['SANCTUM_EXPIRATION'], $_ENV['SANCTUM_EXPIRATION']);
+                putenv('SANCTUM_EXPIRATION');
+            }
+
+            $this->assertSame(480, $config['expiration']);
+        }
+    }
 }
