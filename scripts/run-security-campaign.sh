@@ -11,7 +11,7 @@ mkdir -p "$OUT"
 } > "$OUT/environnement.txt"
 
 php artisan config:clear -q
-php artisan test --filter='IdorTest|ValidationTest|ThrottlingTest|AuditLogTest|ManagerAccessTest|ApiErrorsTest|AuditQueriesTest' 2>&1 | tee "$OUT/campagne-securite.log"
+php artisan test --filter='IdorTest|ValidationTest|ThrottlingTest|AuditLogTest|ManagerAccessTest|ApiErrorsTest|AuditQueriesTest|SecurityHeadersTest|LdapTlsTest|LdapRoleTest|PortalProtectionTest|ArrayInputTest' 2>&1 | tee "$OUT/campagne-securite.log"
 php artisan test 2>&1 | tee "$OUT/tous-les-tests.log"
 php artisan test --coverage --min=60 --coverage-html "$OUT/couverture" 2>&1 | tee "$OUT/couverture.log"
 php artisan route:list --path=api 2>&1 | tee "$OUT/routes-api.log"
