@@ -46,4 +46,16 @@ class ThrottlingTest extends TestCase
 
         $this->getJson('/api/v1/products')->assertStatus(429);
     }
+
+    public function test_portal_is_throttled_after_120_pages_per_minute(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        for ($i = 0; $i < 120; $i++) {
+            $this->get('/produits')->assertOk();
+        }
+
+        // avant : aucune limite sur les pages du portail une fois connecté
+        $this->get('/produits')->assertStatus(429)->assertHeader('Retry-After');
+    }
 }

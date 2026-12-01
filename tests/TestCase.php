@@ -28,4 +28,15 @@ abstract class TestCase extends BaseTestCase
         // (comptes alice.martin, claire.leroy... mot de passe « password »)
         $this->app->bind(LdapAuthenticatorInterface::class, FakeLdapAuthenticator::class);
     }
+
+    /**
+     * Valeur d'une clé de .env.example (null si absente). Ce fichier est copié tel quel par les
+     * nouveaux arrivants et par la CI : plusieurs tests vérifient que ses valeurs par défaut sont sûres.
+     */
+    protected function envExample(string $key): ?string
+    {
+        preg_match('/^'.preg_quote($key, '/').'=(.*)$/m', (string) file_get_contents(base_path('.env.example')), $m);
+
+        return isset($m[1]) ? trim($m[1]) : null;
+    }
 }

@@ -44,6 +44,20 @@ class SearchAndHistoryTest extends TestCase
         $this->getJson('/api/v1/clients?status=client')->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Paul Martin');
     }
 
+    public function test_percent_and_underscore_are_searched_literally(): void
+    {
+        Client::factory()->create(['user_id' => $this->user->id, 'name' => 'Remise 50% Durand', 'company' => 'A_B Conseil']);
+        Client::factory()->create(['user_id' => $this->user->id, 'name' => 'Remise 500 Petit', 'company' => 'AXB Conseil']);
+        Client::factory()->create(['user_id' => $this->user->id, 'name' => 'Point ! Dupont']);
+        Sanctum::actingAs($this->user);
+
+        // avant : « % » et « _ » étaient des jokers de LIKE (« 50% » trouvait aussi « 500 »)
+        $this->getJson('/api/v1/clients?q=50%25')->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Remise 50% Durand');
+        $this->getJson('/api/v1/clients?q=a_b')->assertJsonCount(1, 'data')->assertJsonPath('data.0.company', 'A_B Conseil');
+        $this->getJson('/api/v1/clients?q=_')->assertJsonCount(1, 'data');
+        $this->getJson('/api/v1/clients?q=!')->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Point ! Dupont');
+    }
+
     public function test_history_lists_only_own_past_appointments(): void
     {
         $client = $this->user->clients()->first();
@@ -85,6 +99,10 @@ class SearchAndHistoryTest extends TestCase
         $this->assertContains(['user_id', 'starts_at'], $indexes('appointments'));
         $this->assertContains(['user_id', 'name'], $indexes('clients'));
         $this->assertContains(['client_id', 'purchased_at'], $indexes('purchases'));
+        // colonnes filtrées ou triées seules : statut des clients, nom des produits, rôle des utilisateurs
+        $this->assertContains(['status'], $indexes('clients'));
+        $this->assertContains(['name'], $indexes('products'));
+        $this->assertContains(['role'], $indexes('users'));
     }
 
     public function test_pagination_links_are_in_french(): void
