@@ -23,14 +23,23 @@ Artisan::command('audit:export {path=storage/app/audit-logs.csv}', function (str
         return 1;
     }
 
-    $file = fopen(base_path($path), 'w');
-    fputcsv($file, ['id', 'created_at', 'user_id', 'action', 'table_name', 'row_id', 'changed', 'ip']); // en-têtes
+    $file = @fopen(base_path($path), 'w'); // @ : l'échec est traité juste en dessous
+    if ($file === false) {
+        $this->error('Impossible d\'écrire le fichier (droits du dossier ?).');
+
+        return 1;
+    }
+
+    // escape: '' = format CSV standard : un guillemet est doublé, même précédé d'une barre
+    // oblique inverse. Avec l'ancien réglage par défaut (déprécié en PHP 8.4), les \" du JSON
+    // de la colonne « changed » n'étaient pas doublés et Excel coupait la cellule.
+    fputcsv($file, ['id', 'created_at', 'user_id', 'action', 'table_name', 'row_id', 'changed', 'ip'], escape: ''); // en-têtes
 
     $count = 0;
     // lazy() lit les lignes par paquets : la mémoire reste faible même avec un gros journal
     foreach (AuditLog::orderBy('id')->lazy() as $log) {
         fputcsv($file, [$log->id, $log->created_at, $log->user_id, $log->action, $log->table_name,
-            $log->row_id, json_encode($log->changed, JSON_UNESCAPED_UNICODE), $log->ip]);
+            $log->row_id, json_encode($log->changed, JSON_UNESCAPED_UNICODE), $log->ip], escape: '');
         $count++;
     }
     fclose($file);
