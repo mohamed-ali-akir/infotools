@@ -19,7 +19,7 @@ class ClientFactory extends Factory
             'user_id' => User::factory(), // crée aussi un commercial si on n'en fournit pas
             'name' => fake()->name(),
             'email' => fake()->safeEmail(),
-            'phone' => '0612345678',
+            'phone' => '0639981234', // plage 06 39 98 réservée par l'Arcep aux œuvres de fiction : n'appartient à personne
             'company' => fake()->company(),
             'address' => fake()->streetAddress(),
             'status' => fake()->randomElement(['prospect', 'client']),
