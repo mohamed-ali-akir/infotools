@@ -31,8 +31,10 @@ jobs:
 
     services:
       mysql:
-        # Image épinglée par empreinte, comme les actions : « 8.0 » seul peut changer d'une exécution à l'autre
-        image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+        # Image épinglée par empreinte, comme les actions : « 8.0 » seul peut changer d'une exécution à l'autre.
+        # Démarrée seulement pour le job MySQL : une image vide ('') ne lance pas le service (doc GitHub),
+        # le job SQLite n'attend plus un serveur MySQL dont il ne se sert pas.
+        image: ${{ matrix.database == 'mysql' && 'mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b' || '' }}
         env:
           MYSQL_DATABASE: infotools_test
           MYSQL_USER: infotools
