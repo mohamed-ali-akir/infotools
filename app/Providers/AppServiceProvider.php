@@ -91,5 +91,11 @@ class AppServiceProvider extends ServiceProvider
         // 60 requêtes / minute par utilisateur sur les routes API protégées
         RateLimiter::for('api', fn (Request $r) => Limit::perMinute(60)
             ->by($r->user()?->id ?: $r->ip()));
+
+        // 120 pages / minute par utilisateur sur le portail : bien plus qu'un humain qui clique,
+        // mais un script qui aspire toutes les fiches clients ou crée des RDV en boucle est arrêté
+        // (avant, seule la page de connexion était limitée).
+        RateLimiter::for('web', fn (Request $r) => Limit::perMinute(120)
+            ->by('web|'.($r->user()?->id ?: $r->ip())));
     }
 }
