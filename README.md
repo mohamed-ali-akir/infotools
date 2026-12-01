@@ -67,7 +67,7 @@ Ouvre ensuite `http://infotools.test` avec Herd, ou lance `php artisan serve` et
 php artisan test
 ```
 
-124 tests : 118 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
+126 tests : 120 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
 
 Ils couvrent :
 - les droits (IDOR, responsable, réattribution d'un client) ;
@@ -97,7 +97,7 @@ Le portail et l'API partagent les mêmes règles de validation, de droits, de lo
 - Accès réservé aux groupes AD configurés (nom du groupe ou DN complet).
 - Protection IDOR par Policies sur chaque action, et accès refusés à un client ou un RDV existant journalisés (`ACCESS_DENIED`). À la création, un client ou un commercial interdit est refusé par la validation (422), sans ligne d'audit.
 - Validation serveur de chaque champ (FormRequests), échappement Blade contre le XSS.
-- Limitation de débit : 5 essais de connexion par minute pour un même identifiant depuis une même adresse IP, 20 par minute par adresse IP tous identifiants confondus, 60 requêtes d'API par minute par utilisateur.
+- Limitation de débit : 5 essais de connexion par minute pour un même identifiant depuis une même adresse IP, 20 par minute par adresse IP tous identifiants confondus, 60 requêtes d'API et 120 pages du portail par minute par utilisateur.
 - Jetons d'API qui expirent après 8 h, révoqués à la déconnexion, purgés chaque nuit.
 - En-têtes HTTP (CSP, HSTS, `X-Frame-Options`…) ; en production, liens générés en HTTPS et cookie de session « secure ». La redirection de HTTP vers HTTPS est à régler sur le serveur web.
 - `.env.example` sûr par défaut : `APP_DEBUG=false`, `LDAP_FAKE=false`, LDAPS.
