@@ -36,8 +36,8 @@ class LdapTlsTest extends TestCase
     public function test_example_configuration_is_safe(): void
     {
         // .env.example est copié tel quel par les nouveaux arrivants et par la CI
-        $this->assertStringStartsWith('ldaps://', (string) $this->envExampleValue('LDAP_HOST'));
-        $this->assertSame('false', $this->envExampleValue('LDAP_FAKE'));
+        $this->assertStringStartsWith('ldaps://', (string) $this->envExample('LDAP_HOST'));
+        $this->assertSame('false', $this->envExample('LDAP_FAKE'));
     }
 
     public function test_clear_text_ldap_is_refused_outside_local_environment(): void
@@ -70,12 +70,5 @@ class LdapTlsTest extends TestCase
         (new AppServiceProvider($this->app))->register();
 
         $this->assertInstanceOf(FakeLdapAuthenticator::class, $this->app->make(LdapAuthenticatorInterface::class));
-    }
-
-    private function envExampleValue(string $key): ?string
-    {
-        preg_match('/^'.$key.'=(.*)$/m', (string) file_get_contents(base_path('.env.example')), $m);
-
-        return isset($m[1]) ? trim($m[1]) : null;
     }
 }
