@@ -77,6 +77,9 @@ class Client extends Model
      * Les valeurs vides sont ignorées ; un statut inconnu aussi. La recherche est coupée à
      * 100 caractères : un texte géant ferait trois LIKE '%…%' coûteux pour rien.
      * Une recherche envoyée en tableau (?q[]=x) est ignorée : la convertir en texte plantait (500).
+     * Dans LIKE, « % » et « _ » sont des jokers : chercher « 50% » ou « a_b » doit trouver ce texte
+     * exact, pas « 500 » ni « axb ». On les précède du caractère d'échappement « ! » (ESCAPE '!'),
+     * choisi parce qu'il s'écrit pareil en SQLite et en MySQL (la barre « \ » ne s'écrit pas pareil).
      *
      * @param  array{q?: mixed, status?: mixed}  $filters
      */
@@ -85,12 +88,13 @@ class Client extends Model
         $q = $filters['q'] ?? '';
         $search = is_string($q) ? mb_substr(trim($q), 0, self::SEARCH_MAX_LENGTH) : '';
         $status = $filters['status'] ?? null;
+        $motif = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
 
         return $query
             ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                ->where('name', 'like', "%{$search}%")
-                ->orWhere('company', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%")))
+                ->whereRaw("name LIKE ? ESCAPE '!'", [$motif])
+                ->orWhereRaw("company LIKE ? ESCAPE '!'", [$motif])
+                ->orWhereRaw("email LIKE ? ESCAPE '!'", [$motif])))
             ->when(in_array($status, self::STATUSES, true), fn (Builder $q) => $q->where('status', $status));
     }
 
