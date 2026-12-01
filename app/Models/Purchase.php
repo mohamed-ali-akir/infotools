@@ -19,9 +19,6 @@ class Purchase extends Model
 
     protected $casts = ['purchased_at' => 'datetime', 'unit_price' => 'decimal:2'];
 
-    // $appends : ajoute l'attribut calculé « total » au JSON renvoyé par l'API
-    protected $appends = ['total'];
-
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
