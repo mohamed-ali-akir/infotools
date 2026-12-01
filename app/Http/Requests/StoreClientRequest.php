@@ -24,7 +24,8 @@ class StoreClientRequest extends FormRequest
             // not_regex:/[<>]/ refuse les chevrons : bloque les balises HTML/JS (XSS)
             'name' => ['required', 'string', 'max:120', 'not_regex:/[<>]/'],
             'email' => ['nullable', 'email', 'max:190'],          // nullable = champ facultatif
-            'phone' => ['nullable', 'regex:/^[0-9+\s().-]{6,20}$/'], // chiffres, espaces, + ( ) . -
+            // chiffres, espaces, + ( ) . -  (une espace simple : \s acceptait aussi tabulations et retours à la ligne)
+            'phone' => ['nullable', 'string', 'regex:/^[0-9+ ().-]{6,20}$/D'],
             'company' => ['nullable', 'string', 'max:120', 'not_regex:/[<>]/'],
             'address' => ['nullable', 'string', 'max:255', 'not_regex:/[<>]/'],
             // sometimes = facultatif (absent → « prospect » par défaut) ; required = s'il est envoyé, pas vide.
