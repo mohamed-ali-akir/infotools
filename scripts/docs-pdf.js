@@ -61,6 +61,7 @@ const css = `
       printBackground: true });
     console.log(file, '->', path.basename(out), err ? 'ERREUR MERMAID: ' + err : 'ok', (fs.statSync(out).size / 1024 | 0) + ' Ko');
     await p.close();
+    fs.unlinkSync(tmp); // la page HTML intermédiaire ne reste pas dans scripts/ (elle finirait commitée)
   }
   await b.close();
 })();

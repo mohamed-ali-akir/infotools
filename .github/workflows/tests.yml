@@ -22,6 +22,8 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    # Les tests durent quelques minutes : au-delà de 20, un job bloqué est arrêté (6 h par défaut)
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -29,7 +31,8 @@ jobs:
 
     services:
       mysql:
-        image: mysql:8.0
+        # Image épinglée par empreinte, comme les actions : « 8.0 » seul peut changer d'une exécution à l'autre
+        image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
         env:
           MYSQL_DATABASE: infotools_test
           MYSQL_USER: infotools
@@ -55,6 +58,10 @@ jobs:
 
       - name: Failles connues dans les dépendances
         run: composer audit
+
+      - name: Style du code (Laravel Pint)
+        if: matrix.database == 'sqlite'
+        run: vendor/bin/pint --test
 
       - name: Configuration
         run: |

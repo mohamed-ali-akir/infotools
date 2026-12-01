@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\Client;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -69,6 +70,27 @@ class AuditQueriesTest extends TestCase
         unlink(base_path($path));
         $this->assertSame('id,created_at,user_id,action,table_name,row_id,changed,ip', $lines[0]);
         $this->assertCount(AuditLog::count() + 1, $lines);
+    }
+
+    public function test_exported_csv_keeps_quotes_readable_by_excel(): void
+    {
+        // Le JSON de « changed » contient \" pour un guillemet : il doit être doublé en CSV standard
+        Client::factory()->create(['name' => 'Garage "Le Bon"']);
+        $path = 'storage/framework/testing/audit-quotes.csv';
+
+        $this->artisan('audit:export', ['path' => $path])->assertSuccessful();
+
+        $file = fopen(base_path($path), 'r');
+        $rows = [];
+        while (($row = fgetcsv($file, escape: '')) !== false) { // lecture comme Excel (RFC 4180)
+            $rows[] = $row;
+        }
+        fclose($file);
+        unlink(base_path($path));
+
+        $this->assertCount(2, $rows);
+        $this->assertCount(8, $rows[1]);
+        $this->assertSame('Garage "Le Bon"', json_decode($rows[1][6], true)['after']['name'] ?? null);
     }
 
     public function test_export_refuses_paths_outside_storage(): void

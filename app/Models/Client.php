@@ -76,12 +76,14 @@ class Client extends Model
      * du portail et par l'API : Client::filter(['q' => 'garage', 'status' => 'prospect']).
      * Les valeurs vides sont ignorées ; un statut inconnu aussi. La recherche est coupée à
      * 100 caractères : un texte géant ferait trois LIKE '%…%' coûteux pour rien.
+     * Une recherche envoyée en tableau (?q[]=x) est ignorée : la convertir en texte plantait (500).
      *
-     * @param  array{q?: ?string, status?: ?string}  $filters
+     * @param  array{q?: mixed, status?: mixed}  $filters
      */
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        $search = mb_substr(trim((string) ($filters['q'] ?? '')), 0, self::SEARCH_MAX_LENGTH);
+        $q = $filters['q'] ?? '';
+        $search = is_string($q) ? mb_substr(trim($q), 0, self::SEARCH_MAX_LENGTH) : '';
         $status = $filters['status'] ?? null;
 
         return $query

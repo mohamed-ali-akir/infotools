@@ -79,9 +79,17 @@ class ValidationTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors(['email', 'phone']);
     }
 
+    public function test_phone_refuses_line_breaks_and_tabs(): void
+    {
+        foreach (["06 39\n98 12 34", "06\t39 98 12 34", "06 39\r98 12 34"] as $phone) {
+            $this->putJson("/api/v1/clients/{$this->client->id}", ['phone' => $phone])
+                ->assertStatus(422)->assertJsonValidationErrors(['phone']);
+        }
+    }
+
     public function test_client_update_accepts_valid_data(): void
     {
-        $this->putJson("/api/v1/clients/{$this->client->id}", ['name' => "Jean O'Brien", 'phone' => '+33 6 12 34 56 78'])
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['name' => "Jean O'Brien", 'phone' => '+33 6 39 98 12 34'])
             ->assertOk()->assertJsonPath('name', "Jean O'Brien");
     }
 
