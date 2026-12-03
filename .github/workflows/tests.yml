@@ -74,6 +74,8 @@ jobs:
         if: matrix.database == 'sqlite'
         run: php artisan test --coverage --min=60
 
+      # Comprend MigrationRollbackTest : deux allers-retours de migration et un retour complet, sur MySQL
+      # (l'index implicite d'une clé étrangère n'existe pas sous SQLite).
       - name: Tests sur MySQL 8
         if: matrix.database == 'mysql'
         env:
@@ -84,3 +86,109 @@ jobs:
           DB_USERNAME: infotools
           DB_PASSWORD: infotools
         run: php artisan test
+
+  # Lancé à la main seulement (onglet Actions > Tests > Run workflow, ou gh workflow run tests.yml) :
+  # régénère database/sql/schema-mysql.sql et database/sql/jeu-essai-mysql.sql avec le mysqldump de
+  # MySQL 8 (le PC de développement n'a ni MySQL ni Docker), vérifie qu'ils se réimportent dans une base
+  # vide, puis les publie en artefact « scripts-sql-mysql ». On relit les fichiers avant de les commiter.
+  mysql-dump:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      mysql:
+        image: mysql:8.0.46@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+        env:
+          MYSQL_DATABASE: infotools_test
+          MYSQL_USER: infotools
+          MYSQL_PASSWORD: infotools
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: infotools_test
+      DB_USERNAME: infotools
+      DB_PASSWORD: infotools
+      # mysqldump et mysql sont lancés DANS le conteneur du service : même version que le serveur
+      MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: ldap, pdo_mysql, mbstring
+          coverage: none
+
+      - name: Dépendances
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Configuration
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # Schéma pris sur une base vide (pas de compteur AUTO_INCREMENT dans les CREATE TABLE),
+      # avec le contenu de la table migrations : après import, « php artisan migrate » n'a rien à refaire.
+      - name: Schéma
+        run: |
+          php artisan migrate:fresh --force
+          mkdir -p sql
+          {
+            echo "-- Schéma MySQL du CRM InfoTools (généré depuis les migrations Laravel)"
+            echo "-- Source de vérité : database/migrations. Régénéré par le job mysql-dump de .github/workflows/tests.yml"
+            echo "-- (lancement manuel) après toute nouvelle migration. Contient aussi la table migrations remplie."
+            echo "-- Import : mysql -u infotools -p infotools < schema-mysql.sql"
+            echo
+            docker exec -e MYSQL_PWD=root "$MYSQL_CONTAINER" mysqldump -uroot --no-data --skip-comments \
+              --skip-add-drop-table --no-tablespaces infotools_test
+            docker exec -e MYSQL_PWD=root "$MYSQL_CONTAINER" mysqldump -uroot --no-create-info --skip-comments \
+              --skip-extended-insert --complete-insert --no-tablespaces infotools_test migrations
+          } > sql/schema-mysql.sql
+
+      - name: Jeu d'essai
+        run: |
+          php artisan db:seed --force
+          {
+            echo "-- Jeu d'essai du CRM InfoTools (1 responsable, 3 commerciaux, clients, RDV, achats, audit)"
+            echo "-- Généré par : php artisan migrate:fresh --seed (DatabaseSeeder), job mysql-dump de .github/workflows/tests.yml."
+            echo "-- Dates relatives à la date de génération. À importer APRÈS schema-mysql.sql"
+            echo
+            docker exec -e MYSQL_PWD=root "$MYSQL_CONTAINER" mysqldump -uroot --no-create-info --skip-comments \
+              --skip-extended-insert --complete-insert --no-tablespaces infotools_test \
+              users clients products purchases appointments audit_logs
+          } > sql/jeu-essai-mysql.sql
+
+      # Preuve que les deux fichiers sont acceptés par le client mysql 8 : import dans une base vide,
+      # mêmes nombres de lignes que la base d'origine, et aucune migration à rejouer.
+      - name: Vérification par réimport
+        run: |
+          set -euo pipefail
+          sql() { docker exec -i -e MYSQL_PWD=root "$MYSQL_CONTAINER" mysql -uroot -N "$@"; }
+          if grep -l 'M!999999' sql/*.sql; then echo "Ligne propre à MariaDB trouvée"; exit 1; fi
+          echo "CREATE DATABASE verif; GRANT ALL ON verif.* TO 'infotools'@'%';" | sql
+          sql verif < sql/schema-mysql.sql
+          sql verif < sql/jeu-essai-mysql.sql
+          for t in users clients products purchases appointments audit_logs migrations; do
+            a=$(echo "SELECT COUNT(*) FROM infotools_test.$t" | sql)
+            b=$(echo "SELECT COUNT(*) FROM verif.$t" | sql)
+            echo "$t : $a lignes, $b après réimport"
+            if [ "$a" != "$b" ] || [ "$a" -eq 0 ]; then echo "Écart sur $t"; exit 1; fi
+          done
+          DB_DATABASE=verif php artisan migrate --pretend --force > migrate.log
+          cat migrate.log
+          grep -q "Nothing to migrate" migrate.log
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scripts-sql-mysql
+          path: sql/
+          if-no-files-found: error
