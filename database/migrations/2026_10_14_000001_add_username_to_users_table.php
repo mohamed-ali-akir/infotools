@@ -21,6 +21,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
+            // l'index unique d'abord : SQLite refuse de retirer une colonne encore indexée
+            // (MySQL retirait l'index avec la colonne, d'où un retour arrière qui ne marchait qu'en MySQL)
+            $table->dropUnique(['username']);
             $table->dropColumn(['username', 'role']);
         });
     }

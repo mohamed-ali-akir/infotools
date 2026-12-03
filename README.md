@@ -67,7 +67,7 @@ Ouvre ensuite `http://infotools.test` avec Herd, ou lance `php artisan serve` et
 php artisan test
 ```
 
-126 tests : 120 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
+127 tests : 121 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
 
 Ils couvrent :
 - les droits (IDOR, responsable, réattribution d'un client) ;
@@ -76,6 +76,7 @@ Ils couvrent :
 - l'expiration et la révocation des jetons ;
 - les en-têtes de sécurité ;
 - le journal d'audit et ses requêtes d'analyse ;
+- le retour arrière des migrations (SQLite, et MySQL en CI) ;
 - les garde-fous de l'annuaire (TLS obligatoire hors poste local, annuaire simulé interdit en production).
 
 La CI lance aussi les tests sur MySQL 8, `composer audit`, Pint (`pint --test`) et la mesure de couverture. La couverture est mesurée sur le **périmètre API** fixé par le cahier des charges : contrôleurs API, middleware, FormRequests, ressources, Policies et services. Ce périmètre est couvert à **100 %** (exigence : 60 %). Les contrôleurs du portail et les modèles sont hors de cette mesure, mais testés par les tests Feature. Le détail et la justification sont dans [docs/couverture.md](docs/couverture.md).
