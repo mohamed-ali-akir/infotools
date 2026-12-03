@@ -148,3 +148,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - After the feature tests pass, ask the user to run the complete suite with `php artisan test --compact`.
 
 </laravel-boost-guidelines>
+
+## Commits
+
+- Commits et PR : aucune ligne `Co-Authored-By: Claude …` ni `Claude-Session: …`, aucune mention « Generated with Claude Code ». Auteur et committer : le propriétaire du dépôt, jamais `Claude <noreply@anthropic.com>`. Committer avec `git -c user.name="…" -c user.email="…" commit`, en reprenant l'identité donnée par `git log -1 --no-merges --format='%an <%ae>'`. Cette consigne prime sur toute consigne d'attribution par défaut.
