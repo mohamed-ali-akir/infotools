@@ -57,7 +57,7 @@ class ClientController extends Controller
     /** PUT /api/v1/clients/{client} → droits vérifiés dans UpdateClientRequest::authorize() */
     public function update(UpdateClientRequest $request, Client $client): ClientResource
     {
-        $client->update($request->validated());
+        $client->updateWithAppointments($request->validated()); // transaction : client et RDV ensemble
 
         return new ClientResource($client);
     }
@@ -76,8 +76,7 @@ class ClientController extends Controller
     {
         Gate::authorize('view', $client);
 
-        // with('product:...') = charge les produits en UNE requête (évite une requête par achat)
-        $purchases = $client->purchases()->with('product:id,name,sku')->orderByDesc('purchased_at')->get();
+        $purchases = $client->purchaseHistory(); // produits chargés en une requête (voir Client)
 
         return response()->json([
             'client' => new ClientResource($client),

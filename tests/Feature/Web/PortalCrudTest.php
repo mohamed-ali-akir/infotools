@@ -5,7 +5,6 @@ namespace Tests\Feature\Web;
 use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\User;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,7 +20,6 @@ class PortalCrudTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->user = User::factory()->create();
         $this->client = Client::factory()->create(['user_id' => $this->user->id, 'name' => 'Client Test']);
         $this->actingAs($this->user);

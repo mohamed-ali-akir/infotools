@@ -24,15 +24,23 @@ class StoreClientRequest extends FormRequest
             // not_regex:/[<>]/ refuse les chevrons : bloque les balises HTML/JS (XSS)
             'name' => ['required', 'string', 'max:120', 'not_regex:/[<>]/'],
             'email' => ['nullable', 'email', 'max:190'],          // nullable = champ facultatif
-            'phone' => ['nullable', 'regex:/^[0-9+\s().-]{6,20}$/'], // chiffres, espaces, + ( ) . -
+            // chiffres, espaces, + ( ) . -  (une espace simple : \s acceptait aussi tabulations et retours à la ligne)
+            'phone' => ['nullable', 'string', 'regex:/^[0-9+ ().-]{6,20}$/D'],
             'company' => ['nullable', 'string', 'max:120', 'not_regex:/[<>]/'],
             'address' => ['nullable', 'string', 'max:255', 'not_regex:/[<>]/'],
-            'status' => ['nullable', Rule::in(Client::STATUSES)],  // prospect ou client uniquement
+            // sometimes = facultatif (absent → « prospect » par défaut) ; required = s'il est envoyé, pas vide.
+            // « nullable » laissait passer null jusqu'à la base (colonne NOT NULL) : erreur SQL 500 au lieu d'un 422.
+            'status' => ['sometimes', 'required', Rule::in(Client::STATUSES)],  // prospect ou client uniquement
             // Seul le responsable peut attribuer un client à un commercial (qui doit exister et être commercial).
-            // Pour un commercial, envoyer user_id est interdit (prohibited) : anti-IDOR.
+            // Il DOIT le choisir (required) : sans user_id, le client serait rattaché au responsable lui-même,
+            // alors que seuls les commerciaux suivent des clients. (En modification, UpdateClientRequest
+            // ajoute « sometimes » : le champ reste facultatif.)
+            // Pour un commercial, envoyer user_id est interdit : anti-IDOR. « missing » refuse le champ
+            // même vide : « prohibited » laissait passer user_id = null, écrit tel quel en base
+            // à la modification (colonne NOT NULL : erreur SQL 500 au lieu d'un 422).
             'user_id' => $this->user()->isManager()
-                ? ['nullable', 'integer', Rule::exists('users', 'id')->where('role', User::ROLE_COMMERCIAL)]
-                : ['prohibited'],
+                ? ['required', 'integer', Rule::exists('users', 'id')->where('role', User::ROLE_COMMERCIAL)]
+                : ['missing'],
         ];
     }
 }

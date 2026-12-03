@@ -27,5 +27,6 @@
             <tr><td colspan="5">Aucun rendez-vous à venir.</td></tr>
         @endforelse
     </table></div>
+    {{ $appointments->links() }}
 </div>
 @endsection

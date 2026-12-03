@@ -25,6 +25,29 @@ class SecurityHeadersTest extends TestCase
     public function test_hsts_only_over_https(): void
     {
         $this->get('/login')->assertHeaderMissing('Strict-Transport-Security');
-        $this->get('https://localhost/login')->assertHeader('Strict-Transport-Security', 'max-age=31536000');
+        $this->get('https://localhost/login')->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+
+    public function test_session_cookie_is_https_only_in_production_by_default(): void
+    {
+        // relit config/session.php comme au démarrage, avec APP_ENV=production et sans SESSION_SECURE_COOKIE
+        $saved = [$_SERVER['APP_ENV'] ?? null, $_ENV['APP_ENV'] ?? null];
+        $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'production';
+        unset($_SERVER['SESSION_SECURE_COOKIE'], $_ENV['SESSION_SECURE_COOKIE']);
+
+        try {
+            $this->assertTrue((require base_path('config/session.php'))['secure']);
+        } finally {
+            unset($_SERVER['APP_ENV'], $_ENV['APP_ENV']);
+            if ($saved[0] !== null) {
+                $_SERVER['APP_ENV'] = $saved[0];
+            }
+            if ($saved[1] !== null) {
+                $_ENV['APP_ENV'] = $saved[1];
+            }
+        }
+
+        $this->assertFalse((require base_path('config/session.php'))['secure']); // APP_ENV=testing
+        $this->assertSame('false', $this->envExample('APP_DEBUG'));
     }
 }

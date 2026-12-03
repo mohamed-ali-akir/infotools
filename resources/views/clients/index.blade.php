@@ -9,7 +9,8 @@
 <div class="card">
     {{-- Formulaire GET : les critères apparaissent dans l'URL (?q=...&status=...), la page reste partageable --}}
     <form method="GET" action="{{ route('clients.index') }}" class="filters">
-        <input name="q" value="{{ request('q') }}" placeholder="Rechercher (nom, société, email)" aria-label="Rechercher">
+        {{-- is_string : une recherche envoyée en tableau (?q[]=x) n'est pas réaffichée (sinon erreur 500) --}}
+        <input name="q" value="{{ is_string(request('q')) ? request('q') : '' }}" placeholder="Rechercher (nom, société, email)" aria-label="Rechercher">
         <select name="status" aria-label="Statut">
             <option value="">Tous les statuts</option>
             @foreach (\App\Models\Client::STATUSES as $s)

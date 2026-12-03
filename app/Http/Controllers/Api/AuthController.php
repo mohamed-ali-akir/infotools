@@ -46,11 +46,14 @@ class AuthController extends Controller
         return new UserResource($request->user());
     }
 
-    /** POST /api/v1/logout → supprime les jetons : ils ne fonctionnent plus */
+    /**
+     * POST /api/v1/logout → supprime le jeton utilisé pour cette requête : il ne fonctionne plus.
+     * Les jetons des autres appareils du commercial restent valides (déconnexion de CET appareil).
+     */
     public function logout(Request $request, AuditLogger $audit): JsonResponse
     {
         $audit->log('LOGOUT', userId: $request->user()->id);
-        $request->user()->tokens()->delete();
+        $request->user()->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Déconnecté.']);
     }

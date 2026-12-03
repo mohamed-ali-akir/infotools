@@ -7,7 +7,6 @@ use App\Models\Client;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\User;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,13 +17,6 @@ use Tests\TestCase;
 class PortalTest extends TestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        // Laravel 13 : VerifyCsrfToken est devenu PreventRequestForgery (jeton + vérification d'origine)
-        $this->withoutMiddleware(PreventRequestForgery::class);
-    }
 
     public function test_guest_is_redirected_to_login(): void
     {
@@ -65,6 +57,22 @@ class PortalTest extends TestCase
             ->assertSee('RDV Alice futur')
             ->assertDontSee('RDV Alice passé')
             ->assertDontSee('RDV Bob');
+    }
+
+    public function test_dashboard_paginates_upcoming_appointments(): void
+    {
+        // 25 RDV à venir : avant, les 5 derniers n'étaient visibles nulle part sur le portail
+        $alice = User::factory()->create();
+        $client = Client::factory()->create(['user_id' => $alice->id]);
+        for ($i = 1; $i <= 25; $i++) {
+            Appointment::factory()->create(['user_id' => $alice->id, 'client_id' => $client->id,
+                'subject' => sprintf('RDV numéro %02d', $i), 'starts_at' => now()->addDays($i)]);
+        }
+
+        $this->actingAs($alice)->get('/dashboard')
+            ->assertOk()->assertSee('RDV numéro 20')->assertDontSee('RDV numéro 21')->assertSee('page=2', false);
+        $this->get('/dashboard?page=2')
+            ->assertOk()->assertSee('RDV numéro 25')->assertDontSee('RDV numéro 20');
     }
 
     public function test_output_is_escaped_against_xss(): void

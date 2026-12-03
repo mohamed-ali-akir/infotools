@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -43,6 +44,20 @@ class SearchAndHistoryTest extends TestCase
         $this->getJson('/api/v1/clients?status=client')->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Paul Martin');
     }
 
+    public function test_percent_and_underscore_are_searched_literally(): void
+    {
+        Client::factory()->create(['user_id' => $this->user->id, 'name' => 'Remise 50% Durand', 'company' => 'A_B Conseil']);
+        Client::factory()->create(['user_id' => $this->user->id, 'name' => 'Remise 500 Petit', 'company' => 'AXB Conseil']);
+        Client::factory()->create(['user_id' => $this->user->id, 'name' => 'Point ! Dupont']);
+        Sanctum::actingAs($this->user);
+
+        // avant : « % » et « _ » étaient des jokers de LIKE (« 50% » trouvait aussi « 500 »)
+        $this->getJson('/api/v1/clients?q=50%25')->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Remise 50% Durand');
+        $this->getJson('/api/v1/clients?q=a_b')->assertJsonCount(1, 'data')->assertJsonPath('data.0.company', 'A_B Conseil');
+        $this->getJson('/api/v1/clients?q=_')->assertJsonCount(1, 'data');
+        $this->getJson('/api/v1/clients?q=!')->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Point ! Dupont');
+    }
+
     public function test_history_lists_only_own_past_appointments(): void
     {
         $client = $this->user->clients()->first();
@@ -55,6 +70,39 @@ class SearchAndHistoryTest extends TestCase
 
         Sanctum::actingAs($this->user);
         $this->getJson('/api/v1/appointments?period=past')->assertJsonCount(1)->assertJsonPath('0.subject', 'RDV passé');
+    }
+
+    public function test_search_is_cut_to_100_characters(): void
+    {
+        $query = Client::filter(['q' => 'Paul'.str_repeat('x', 5000)]);
+
+        // les 3 LIKE reçoivent « %…% » avec au plus 100 caractères de recherche
+        foreach ($query->getBindings() as $binding) {
+            $this->assertSame(Client::SEARCH_MAX_LENGTH + 2, mb_strlen($binding));
+        }
+        $this->assertCount(3, $query->getBindings());
+    }
+
+    public function test_api_upcoming_appointments_are_bounded(): void
+    {
+        $client = Client::where('user_id', $this->user->id)->first();
+        Appointment::factory()->count(105)->create(['user_id' => $this->user->id, 'client_id' => $client->id, 'starts_at' => now()->addDays(3)]);
+        Sanctum::actingAs($this->user);
+
+        $this->getJson('/api/v1/appointments')->assertOk()->assertJsonCount(100);
+    }
+
+    public function test_lists_have_composite_indexes(): void
+    {
+        $indexes = fn (string $table) => array_map(fn ($index) => $index['columns'], Schema::getIndexes($table));
+
+        $this->assertContains(['user_id', 'starts_at'], $indexes('appointments'));
+        $this->assertContains(['user_id', 'name'], $indexes('clients'));
+        $this->assertContains(['client_id', 'purchased_at'], $indexes('purchases'));
+        // colonnes filtrées ou triées seules : statut des clients, nom des produits, rôle des utilisateurs
+        $this->assertContains(['status'], $indexes('clients'));
+        $this->assertContains(['name'], $indexes('products'));
+        $this->assertContains(['role'], $indexes('users'));
     }
 
     public function test_pagination_links_are_in_french(): void

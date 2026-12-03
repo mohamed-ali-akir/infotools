@@ -26,7 +26,8 @@ Route::middleware('guest')->group(function () {
 });
 
 // « auth » : réservé aux utilisateurs connectés (sinon redirection vers /login)
-Route::middleware('auth')->group(function () {
+// throttle:web = 120 pages par minute et par utilisateur (défini dans AppServiceProvider)
+Route::middleware(['auth', 'throttle:web'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [PortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/produits', [PortalController::class, 'products'])->name('products');

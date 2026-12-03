@@ -1,10 +1,11 @@
-// Usage : depuis un dossier contenant node_modules/marked et node_modules/mermaid (npm i marked mermaid), node docs-pdf.js
+// Usage : depuis un dossier contenant node_modules/marked, node_modules/mermaid et playwright (npm i marked mermaid playwright),
+//   DOCS_DIR=/chemin/vers/infotools/docs node docs-pdf.js   (par défaut : le dossier docs/ à côté de scripts/)
 // Convertit les documents Markdown du projet en PDF (schémas Mermaid dessinés)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const { marked } = require('./node_modules/marked');
-const DOCS = '/home/user/infotools/docs';
+const DOCS = process.env.DOCS_DIR || path.resolve(__dirname, '..', 'docs');
 const OUT = DOCS + '/pdf';
 const MERMAID = path.resolve(__dirname, 'node_modules/mermaid/dist/mermaid.min.js');
 const files = {
@@ -60,6 +61,7 @@ const css = `
       printBackground: true });
     console.log(file, '->', path.basename(out), err ? 'ERREUR MERMAID: ' + err : 'ok', (fs.statSync(out).size / 1024 | 0) + ' Ko');
     await p.close();
+    fs.unlinkSync(tmp); // la page HTML intermédiaire ne reste pas dans scripts/ (elle finirait commitée)
   }
   await b.close();
 })();

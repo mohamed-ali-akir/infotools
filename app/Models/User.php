@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
@@ -25,8 +24,7 @@ class User extends Authenticatable // Authenticatable = un User qui peut « se c
     // « use » dans une classe = on ajoute des fonctionnalités toutes prêtes (des traits) :
     //  - HasApiTokens : jetons d'API (Sanctum) pour l'appli mobile → $user->createToken()
     //  - HasFactory   : permet User::factory() pour créer de faux utilisateurs dans les tests
-    //  - Notifiable   : envoi de notifications (non utilisé ici, fourni par Laravel)
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory;
 
     // Constantes pour éviter de taper les chaînes à la main partout (et les fautes de frappe)
     public const ROLE_COMMERCIAL = 'commercial';

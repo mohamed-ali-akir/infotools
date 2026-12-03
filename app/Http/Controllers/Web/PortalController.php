@@ -17,13 +17,16 @@ use Illuminate\View\View;
  */
 class PortalController extends Controller
 {
-    /** GET /dashboard → accueil : RDV à venir (tous ceux de l'équipe pour le responsable) */
+    /**
+     * GET /dashboard → accueil : RDV à venir (tous ceux de l'équipe pour le responsable), 20 par page.
+     * Avant, seuls les 20 premiers étaient affichés, sans page suivante : les RDV suivants
+     * n'apparaissaient nulle part sur le portail (/rendez-vous ne montre que les RDV passés).
+     */
     public function dashboard(Request $request): View
     {
         $appointments = Appointment::visibleTo($request->user())->upcoming()
             ->with(['client:id,name,company', 'user:id,name']) // charge client et commercial d'un coup
-            ->limit(20)
-            ->get();
+            ->paginate(20);
 
         return view('dashboard', ['user' => $request->user(), 'appointments' => $appointments]);
     }
@@ -39,7 +42,7 @@ class PortalController extends Controller
     {
         Gate::authorize('view', $client); // sinon 403
 
-        $purchases = $client->purchases()->with('product:id,name,sku')->orderByDesc('purchased_at')->get();
+        $purchases = $client->purchaseHistory(); // même requête que l'API (voir Client)
 
         return view('clients.purchases', [ // « clients.purchases » = clients/purchases.blade.php
             'client' => $client,

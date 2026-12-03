@@ -25,6 +25,28 @@ class ValidationTest extends TestCase
         Sanctum::actingAs($this->user);
     }
 
+    public function test_null_status_or_owner_is_a_validation_error_not_a_server_error(): void
+    {
+        // colonnes NOT NULL : null doit être refusé par la validation (422), pas par la base (500)
+        $this->postJson('/api/v1/clients', ['name' => 'Garage', 'status' => null])
+            ->assertStatus(422)->assertJsonValidationErrors('status');
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['status' => null])
+            ->assertStatus(422)->assertJsonValidationErrors('status');
+        // un commercial n'a pas le droit d'envoyer user_id, même vide
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['user_id' => null])
+            ->assertStatus(422)->assertJsonValidationErrors('user_id');
+        $this->assertSame($this->user->id, $this->client->fresh()->user_id);
+
+        Sanctum::actingAs(User::factory()->manager()->create());
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['user_id' => null])
+            ->assertStatus(422)->assertJsonValidationErrors('user_id');
+
+        // sans statut, le client reste un prospect par défaut (créé par le commercial :
+        // le responsable, lui, doit choisir le commercial du client)
+        Sanctum::actingAs($this->user);
+        $this->postJson('/api/v1/clients', ['name' => 'Sans statut'])->assertCreated()->assertJsonPath('status', 'prospect');
+    }
+
     public function test_login_requires_fields(): void
     {
         $this->postJson('/api/v1/login', [])->assertStatus(422)->assertJsonValidationErrors(['username', 'password']);
@@ -57,9 +79,17 @@ class ValidationTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors(['email', 'phone']);
     }
 
+    public function test_phone_refuses_line_breaks_and_tabs(): void
+    {
+        foreach (["06 39\n98 12 34", "06\t39 98 12 34", "06 39\r98 12 34"] as $phone) {
+            $this->putJson("/api/v1/clients/{$this->client->id}", ['phone' => $phone])
+                ->assertStatus(422)->assertJsonValidationErrors(['phone']);
+        }
+    }
+
     public function test_client_update_accepts_valid_data(): void
     {
-        $this->putJson("/api/v1/clients/{$this->client->id}", ['name' => "Jean O'Brien", 'phone' => '+33 6 12 34 56 78'])
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['name' => "Jean O'Brien", 'phone' => '+33 6 39 98 12 34'])
             ->assertOk()->assertJsonPath('name', "Jean O'Brien");
     }
 

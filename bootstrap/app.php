@@ -11,6 +11,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -38,6 +40,22 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('api/*')) {
                 return response()->json(['message' => 'Non authentifié : jeton absent ou invalide.'], 401);
             }
+        });
+
+        // Portail : après une erreur de validation, Laravel revient au formulaire et réaffiche
+        // ce qui a été tapé (old()). Un champ envoyé en tableau (name[]=x, par un outil et non
+        // par le formulaire) faisait planter la page (erreur 500). On fait le même retour que
+        // Laravel, mais sans les valeurs en tableau, et toujours sans les mots de passe.
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if ($e->response || $request->is('api/*') || $request->expectsJson()) {
+                return null; // l'API garde sa réponse JSON 422 habituelle
+            }
+
+            $input = Arr::except($request->input(), ['password', 'password_confirmation', 'current_password']);
+
+            return redirect($e->redirectTo ?? url()->previous())
+                ->withInput(array_filter($input, fn ($value) => ! is_array($value)))
+                ->withErrors($e->errors(), $request->input('_error_bag', $e->errorBag));
         });
 
         $exceptions->render(function (HttpExceptionInterface $e, Request $request) {

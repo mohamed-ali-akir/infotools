@@ -17,9 +17,9 @@ class AuditLog extends Model
     // Un journal ne se modifie jamais : pas de colonne updated_at (seulement created_at)
     public const UPDATED_AT = null;
 
-    // $guarded = [] : toutes les colonnes sont remplissables. Sans risque ici car ce
-    // modèle n'est jamais rempli avec des données venant directement d'un formulaire.
-    protected $guarded = [];
+    // Colonnes remplissables par AuditLogger::log(). Liste explicite plutôt que $guarded = [] :
+    // ni id ni created_at ne peuvent être fixés, même si un jour un tableau venu d'ailleurs arrive ici.
+    protected $fillable = ['user_id', 'table_name', 'row_id', 'action', 'changed', 'ip'];
 
     // changed est stocké en JSON en base ; le cast 'array' le convertit en tableau PHP
     protected $casts = ['changed' => 'array', 'created_at' => 'datetime'];
