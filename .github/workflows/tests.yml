@@ -114,10 +114,13 @@ jobs:
       DB_DATABASE: infotools_test
       DB_USERNAME: infotools
       DB_PASSWORD: infotools
-      # mysqldump et mysql sont lancés DANS le conteneur du service : même version que le serveur
-      MYSQL_CONTAINER: ${{ job.services.mysql.id }}
 
     steps:
+      # mysqldump et mysql sont lancés DANS le conteneur du service : même version que le serveur.
+      # (le contexte « job » n'est lisible que dans les étapes, pas dans l'env du job)
+      - name: Conteneur MySQL
+        run: echo "MYSQL_CONTAINER=${{ job.services.mysql.id }}" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
