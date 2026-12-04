@@ -24,7 +24,7 @@ Application **Laravel** qui permet aux commerciaux d'InfoTools de suivre leurs c
 |---|---|---|
 | Langage | PHP | 8.4 (extensions `ldap`, `pdo_sqlite` ou `pdo_mysql`) |
 | Framework | Laravel | 13.44 |
-| Jetons de l'API | Laravel Sanctum | 4.3 |
+| Jetons de l'API | Laravel Sanctum | 4.5 |
 | Base de données | SQLite (développement), MySQL 8 ou MariaDB 10.11 | — |
 | Annuaire | Active Directory (LDAPS port 636, ou STARTTLS) | — |
 | Tests | Pest sur PHPUnit | 5.3 / 13.4 |
@@ -67,7 +67,7 @@ Ouvre ensuite `http://infotools.test` avec Herd, ou lance `php artisan serve` et
 php artisan test
 ```
 
-127 tests : 121 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
+129 tests : 123 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
 
 Ils couvrent :
 - les droits (IDOR, responsable, réattribution d'un client) ;

@@ -52,10 +52,12 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $input = Arr::except($request->input(), ['password', 'password_confirmation', 'current_password']);
+            // Comme Laravel : _error_bag n'est pris que s'il est un texte (en tableau, erreur 500)
+            $errorBag = $request->input('_error_bag');
 
             return redirect($e->redirectTo ?? url()->previous())
                 ->withInput(array_filter($input, fn ($value) => ! is_array($value)))
-                ->withErrors($e->errors(), $request->input('_error_bag', $e->errorBag));
+                ->withErrors($e->errors(), is_string($errorBag) ? $errorBag : $e->errorBag);
         });
 
         $exceptions->render(function (HttpExceptionInterface $e, Request $request) {

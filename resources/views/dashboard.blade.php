@@ -24,7 +24,7 @@
                 </div></td>
             </tr>
         @empty
-            <tr><td colspan="5">Aucun rendez-vous à venir.</td></tr>
+            <tr><td colspan="{{ $user->isManager() ? 5 : 4 }}">Aucun rendez-vous à venir.</td></tr>
         @endforelse
     </table></div>
     {{ $appointments->links() }}

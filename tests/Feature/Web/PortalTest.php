@@ -104,6 +104,16 @@ class PortalTest extends TestCase
         $this->actingAs($alice)->get("/clients/{$foreign->id}/achats")->assertForbidden();
     }
 
+    public function test_empty_lists_span_every_visible_column(): void
+    {
+        // La ligne « aucun résultat » couvre toutes les colonnes : une de moins pour un
+        // commercial, qui n'a pas la colonne « Commercial »
+        foreach (['/clients' => [5, 6], '/rendez-vous' => [4, 5], '/dashboard' => [4, 5]] as $page => [$commercial, $manager]) {
+            $this->actingAs(User::factory()->create())->get($page)->assertOk()->assertSee("colspan=\"{$commercial}\"", false);
+            $this->actingAs(User::factory()->manager()->create())->get($page)->assertOk()->assertSee("colspan=\"{$manager}\"", false);
+        }
+    }
+
     public function test_logout_ends_session(): void
     {
         $this->actingAs(User::factory()->create())->post('/logout')->assertRedirect('/login');

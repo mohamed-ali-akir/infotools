@@ -36,7 +36,7 @@
                     </form>
                 </div></td></tr>
         @empty
-            <tr><td colspan="6">Aucun client ne correspond.</td></tr>
+            <tr><td colspan="{{ $manager ? 6 : 5 }}">Aucun client ne correspond.</td></tr>
         @endforelse
     </table></div>
     {{ $clients->links() }}

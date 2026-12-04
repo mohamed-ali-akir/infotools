@@ -58,4 +58,12 @@ class ArrayInputTest extends TestCase
             ->assertSessionHasErrors('subject');
         $this->get('/rendez-vous/create')->assertOk()->assertSee('Nouveau rendez-vous');
     }
+
+    public function test_error_bag_sent_as_an_array_is_ignored(): void
+    {
+        // _error_bag choisit le « sac » d'erreurs ; envoyé en tableau, il faisait planter le retour (500)
+        $this->from('/login')->post('/login', ['username' => '', 'password' => '', '_error_bag' => ['x']])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('username');
+    }
 }
