@@ -26,6 +26,12 @@ login() { curl -s "$BASE/login" -H 'Accept: application/json' -H 'Content-Type: 
   -d "{\"username\":\"$1\",\"password\":\"password\"}" | php -r 'echo json_decode(stream_get_contents(STDIN))->token;'; }
 
 ALICE=$(login alice.martin)
+# Sans jeton (application arrêtée, annuaire simulé désactivé), toutes les « preuves » seraient
+# de simples 401 : on s'arrête avant d'écraser le journal.
+if [ -z "$ALICE" ]; then
+  echo "Connexion d'alice.martin impossible sur $BASE : application lancée ? LDAP_FAKE=true ?" >&2
+  exit 1
+fi
 BOB_CLIENT=$(php artisan tinker --execute 'echo App\Models\Client::whereHas("user", fn ($q) => $q->where("username", "bob.durand"))->value("id");')
 BOB_RDV=$(php artisan tinker --execute 'echo App\Models\Appointment::whereHas("user", fn ($q) => $q->where("username", "bob.durand"))->value("id");')
 ALICE_CLIENT=$(php artisan tinker --execute 'echo App\Models\Client::whereHas("user", fn ($q) => $q->where("username", "alice.martin"))->value("id");')
