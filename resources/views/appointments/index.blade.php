@@ -16,7 +16,7 @@
                 <td>{{ $a->notes }}</td>
             </tr>
         @empty
-            <tr><td colspan="5">Aucun rendez-vous passé.</td></tr>
+            <tr><td colspan="{{ $manager ? 5 : 4 }}">Aucun rendez-vous passé.</td></tr>
         @endforelse
     </table></div>
     {{ $appointments->links() }}
