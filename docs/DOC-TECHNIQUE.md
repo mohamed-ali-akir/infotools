@@ -117,7 +117,7 @@ Avec Herd, l'application est servie sur `http://infotools.test`. Sinon, lance `p
 
 **Comptes de test** : `.env.example` livre `LDAP_FAKE=false` (valeur sûre). Sur ton poste, mets `LDAP_FAKE=true` dans `.env` puis `php artisan config:clear` pour activer l'annuaire simulé (mot de passe `password`) :
 - `claire.leroy` : responsable ;
-- `alice.martin`, `bob.durand`, `david.moreau` : commerciaux, chacun avec 2 prospects, 3 clients, des RDV passés et à venir, et des achats.
+- `alice.martin`, `bob.durand`, `david.moreau` : commerciaux, chacun avec 2 prospects (un seul pour `bob.durand`, dont un prospect est supprimé pour remplir le journal d'audit), 3 clients, des RDV passés et à venir, et des achats.
 
 ---
 
@@ -380,7 +380,7 @@ Liste complète : `php artisan route:list --except-vendor`.
 | Injection LDAP | `ldap_escape()` + liste blanche `[A-Za-z0-9._-]` | `ValidationTest`, `LdapIntegrationTest` |
 | XSS | `not_regex:/[<>]/` en entrée + échappement Blade en sortie | `ValidationTest`, `PortalTest` |
 | CSRF | `@csrf` sur chaque formulaire | — |
-| Force brute | 5 connexions/min, API 60/min | `ThrottlingTest`, `preuves-http.log` § 4 |
+| Force brute | 5 connexions/min par identifiant et 20/min par IP, API 60/min, portail 120 pages/min | `ThrottlingTest`, `preuves-http.log` § 4 |
 | Mot de passe en clair, faux serveur | LDAPS/STARTTLS obligatoires, certificat vérifié (`LDAP_CA_CERT`) | `test-ad-reel.log` |
 | Bind LDAP anonyme | mot de passe vide refusé | `LdapRoleTest` |
 | Fixation de session | `session()->regenerate()` | — |

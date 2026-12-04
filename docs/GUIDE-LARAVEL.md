@@ -139,7 +139,7 @@ php artisan migrate:fresh --seed   # recrée la base avec le jeu d'essai
 ```
 
 ```bash
-php artisan test                   # lance les tests (88 ; + MySQL et AD réel s'ils sont disponibles)
+php artisan test                   # lance les tests (SQLite ; + MySQL et AD réel s'ils sont disponibles)
 ```
 
 ```bash
