@@ -44,7 +44,7 @@ Application web **Laravel** du projet InfoTools (BTS SIO, AP 2e année), mission
 | Page des produits / récapitulatif des achats d'un client | `/produits`, `/clients/{id}/achats` | `PortalTest` |
 | Le responsable a accès à tout, chaque commercial à ses données | Policies + rôle déduit du groupe AD | `IdorTest`, `ManagerAccessTest` |
 | Tests ≥ 60 % sur l'API | **100 %** (vérifié par l'intégration continue) | `docs/rapport/couverture.log` |
-| Campagne de sécurité (IDOR, 422, throttling, journalisation) | 94 tests + attaques HTTP rejouées | [rapport d'exécution](rapport-execution.md) |
+| Campagne de sécurité (IDOR, 422, throttling, journalisation) | 130 tests + attaques HTTP rejouées | [rapport d'exécution](rapport-execution.md) |
 | Logs d'audit BDD + requêtes d'analyse | table `audit_logs` (dont accès refusés), trait `Auditable`, 3 requêtes (`audit:analyse`) | `AuditLogTest`, `AuditQueriesTest` |
 
 **Hors périmètre :**
@@ -164,7 +164,7 @@ resources/views/            Blade (gabarit, pages, formulaires, erreurs, paginat
 routes/                     web.php, api.php, console.php (audit:export, audit:analyse)
 database/                   migrations, factories, seeders, sql/ (schéma, jeu d'essai, vues pour le C#)
 public/js/confirm.js        confirmation des suppressions (compatible CSP)
-tests/                      Unit, Feature (94 tests)
+tests/                      Unit, Feature (130 tests)
 scripts/                    campagne de tests, preuves HTTP, AD de test (Samba)
 .github/workflows/          intégration continue
 docs/                       documentation, rapports, captures
@@ -429,7 +429,7 @@ Les requêtes elles-mêmes sont dans `docs/requetes-audit.sql` (SQLite) et `docs
 
 | Commande | Rôle |
 |---|---|
-| `php artisan test` | 88 tests (+ 1 propre à MySQL et 5 sur AD réel, ignorés sans eux) |
+| `php artisan test` | 124 tests (+ 1 propre à MySQL et 5 sur AD réel, ignorés sans eux) |
 | `php artisan test --filter=IdorTest` | un seul fichier |
 | `composer test:coverage` | couverture (pcov ou Xdebug), échoue sous 60 %, rapport HTML dans `docs/rapport/couverture/` |
 | `./scripts/run-security-campaign.sh` | campagne complète, logs dans `docs/rapport/` |

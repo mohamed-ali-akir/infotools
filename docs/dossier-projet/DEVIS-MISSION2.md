@@ -21,7 +21,7 @@
 | Portail web | accueil, RDV, clients, produits, achats, historique | 14 | 490 € |
 | API REST | routes v1, ressources, erreurs, Sanctum | 8 | 280 € |
 | Sécurité | Policies, validation, limitation, en-têtes, audit | 10 | 350 € |
-| Tests | 94 tests, campagne de sécurité, intégration continue | 12 | 420 € |
+| Tests | 130 tests, campagne de sécurité, intégration continue | 12 | 420 € |
 | Documentation | technique, utilisateur, rapports | 10 | 350 € |
 | Gestion de projet | réunions, Gantt, suivi | 6 | 210 € |
 | **Total main d'œuvre** | | **80 h** | **2 800 € HT** |
