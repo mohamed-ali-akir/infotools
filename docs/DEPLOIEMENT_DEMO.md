@@ -113,8 +113,10 @@ Si tu vois « DEMO_MODE n'est pas à true », corrige `.env`, puis `php artisan 
 À la main, en SSH :
 
 ```bash
-cd ~/infotools && git pull --ff-only && bash scripts/deploy-demo.sh
+cd ~/infotools && git fetch origin main && git checkout --detach origin/main && bash scripts/deploy-demo.sh
 ```
+
+Après un déploiement par le workflow ci-dessous, le serveur est en **HEAD détaché** (il déploie un SHA précis) : un simple `git pull --ff-only` échouerait. `git fetch origin main && git checkout --detach origin/main` fonctionne dans les deux cas. Si tu préfères suivre la branche : `git checkout main && git pull --ff-only`.
 
 Le script refuse de s'exécuter si `DEMO_MODE=true` est absent de `.env` : il ne peut pas toucher une vraie installation par erreur.
 
