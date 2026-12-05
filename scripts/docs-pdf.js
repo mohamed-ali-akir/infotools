@@ -1,13 +1,14 @@
-// Usage : depuis un dossier contenant node_modules/marked, node_modules/mermaid et playwright (npm i marked mermaid playwright),
+// Usage : installer marked, mermaid et playwright là où Node les trouve (npm i marked mermaid playwright,
+//   dans scripts/ ou dans un dossier parent), puis :
 //   DOCS_DIR=/chemin/vers/infotools/docs node docs-pdf.js   (par défaut : le dossier docs/ à côté de scripts/)
 // Convertit les documents Markdown du projet en PDF (schémas Mermaid dessinés)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
-const { marked } = require('./node_modules/marked');
+const { marked } = require('marked');
 const DOCS = process.env.DOCS_DIR || path.resolve(__dirname, '..', 'docs');
 const OUT = DOCS + '/pdf';
-const MERMAID = path.resolve(__dirname, 'node_modules/mermaid/dist/mermaid.min.js');
+const MERMAID = require.resolve('mermaid/dist/mermaid.min.js');
 const files = {
   'DOC-TECHNIQUE.md': 'Documentation technique',
   'DOC-UTILISATEUR.md': 'Documentation utilisateur',
@@ -51,17 +52,20 @@ const css = `
     const tmp = path.join(__dirname, path.basename(file) + '.html');
     fs.writeFileSync(tmp, html);
     const p = await b.newPage();
-    await p.goto('file://' + tmp);
-    await p.waitForFunction(() => document.body.dataset.ready, null, { timeout: 30000 });
-    const err = await p.evaluate(() => document.body.dataset.err || '');
-    const out = path.join(OUT, path.basename(file).replace('.md', '.pdf'));
-    await p.pdf({ path: out, format: 'A4', margin: { top: '16mm', bottom: '16mm', left: '14mm', right: '14mm' },
-      displayHeaderFooter: true, headerTemplate: '<span></span>',
-      footerTemplate: `<div style="font-size:8px;width:100%;text-align:center;color:#888">CRM InfoTools – ${title} – page <span class="pageNumber"></span>/<span class="totalPages"></span></div>`,
-      printBackground: true });
-    console.log(file, '->', path.basename(out), err ? 'ERREUR MERMAID: ' + err : 'ok', (fs.statSync(out).size / 1024 | 0) + ' Ko');
-    await p.close();
-    fs.unlinkSync(tmp); // la page HTML intermédiaire ne reste pas dans scripts/ (elle finirait commitée)
+    try {
+      await p.goto('file://' + tmp);
+      await p.waitForFunction(() => document.body.dataset.ready, null, { timeout: 30000 });
+      const err = await p.evaluate(() => document.body.dataset.err || '');
+      const out = path.join(OUT, path.basename(file).replace('.md', '.pdf'));
+      await p.pdf({ path: out, format: 'A4', margin: { top: '16mm', bottom: '16mm', left: '14mm', right: '14mm' },
+        displayHeaderFooter: true, headerTemplate: '<span></span>',
+        footerTemplate: `<div style="font-size:8px;width:100%;text-align:center;color:#888">CRM InfoTools – ${title} – page <span class="pageNumber"></span>/<span class="totalPages"></span></div>`,
+        printBackground: true });
+      console.log(file, '->', path.basename(out), err ? 'ERREUR MERMAID: ' + err : 'ok', (fs.statSync(out).size / 1024 | 0) + ' Ko');
+    } finally {
+      await p.close();
+      fs.rmSync(tmp, { force: true }); // la page HTML intermédiaire ne reste pas dans scripts/, même en cas d'erreur
+    }
   }
   await b.close();
 })();
