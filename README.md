@@ -55,7 +55,7 @@ Sous Windows, `cp` devient `Copy-Item` et `touch` devient `New-Item database\dat
 php artisan config:clear
 ```
 
-L'annuaire simulé est refusé si `APP_ENV=production`. Avec lui, le mot de passe est `password` pour :
+L'annuaire simulé est refusé hors `APP_ENV=local` (et `testing` pour les tests). Avec lui, le mot de passe est `password` pour :
 - `claire.leroy` (responsable) ;
 - `alice.martin`, `bob.durand`, `david.moreau` (commerciaux, chacun avec des clients, des rendez-vous et des achats).
 
@@ -77,7 +77,7 @@ Ils couvrent :
 - les en-têtes de sécurité ;
 - le journal d'audit et ses requêtes d'analyse ;
 - le retour arrière des migrations (SQLite, et MySQL en CI) ;
-- les garde-fous de l'annuaire (TLS obligatoire hors poste local, annuaire simulé interdit en production).
+- les garde-fous de l'annuaire (TLS obligatoire hors poste local, annuaire simulé interdit hors poste local et tests).
 
 La CI lance aussi les tests sur MySQL 8, `composer audit`, Pint (`pint --test`) et la mesure de couverture. La couverture est mesurée sur le **périmètre API** fixé par le cahier des charges : contrôleurs API, middleware, FormRequests, ressources, Policies et services. Ce périmètre est couvert à **100 %** (exigence : 60 %). Les contrôleurs du portail et les modèles sont hors de cette mesure, mais testés par les tests Feature. Le détail et la justification sont dans [docs/couverture.md](docs/couverture.md).
 

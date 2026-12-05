@@ -139,7 +139,7 @@ Le `.env` n'est **jamais versionné** (il contient `APP_KEY`). Le modèle est `.
 | `LDAP_CA_CERT` | vide | chemin d'un `.pem` | autorité interne qui a signé le certificat du DC (sinon la connexion TLS échoue) |
 | `LDAP_BASE_DN` / `LDAP_DOMAIN` | `DC=corp,DC=local` / `corp.local` | ceux du domaine | recherche et suffixe UPN |
 | `LDAP_COMMERCIAL_GROUP` / `LDAP_MANAGER_GROUP` | `Commerciaux` / `Responsables` | CN des groupes, ou DN complet pour exiger une OU | rôles (nom du groupe responsable **à confirmer par l'équipe SISR**) |
-| `LDAP_FAKE` | `true` sur son poste (`false` dans `.env.example`) | **`false`** | annuaire simulé ; à `true` avec `APP_ENV=production`, la connexion lève une erreur |
+| `LDAP_FAKE` | `true` sur son poste (`false` dans `.env.example`) | **`false`** | annuaire simulé ; à `true` hors `APP_ENV=local` ou `testing` (production, recette…), la connexion lève une erreur |
 
 Le fuseau horaire est fixé à `Europe/Paris` dans `config/app.php`.
 

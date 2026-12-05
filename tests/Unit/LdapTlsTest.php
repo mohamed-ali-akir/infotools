@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * Garde-fous de la configuration de l'annuaire :
  *  - le mot de passe ne part jamais en clair vers l'AD hors poste de développement ;
- *  - l'annuaire simulé (mot de passe « password » pour tous) est refusé en production.
+ *  - l'annuaire simulé (mot de passe « password » pour tous) est refusé hors local et testing.
  * Aucun appel réseau : les refus ont lieu avant toute connexion.
  */
 class LdapTlsTest extends TestCase
