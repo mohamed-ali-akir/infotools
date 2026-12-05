@@ -34,11 +34,11 @@ jobs:
           persist-credentials: false
 
       # Node est préinstallé sur ubuntu-latest. Les outils du script sont installés hors du dépôt suivi
-      # (scripts/node_modules est ignoré par git) ; versions majeures fixées.
+      # (scripts/node_modules est ignoré par git) ; versions exactes fixées.
       - name: Outils de génération (marked, mermaid, playwright)
         working-directory: scripts
         run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund marked@15 mermaid@11 playwright@1
+          npm install --no-save --no-package-lock --no-audit --no-fund marked@15.0.12 mermaid@11.17.2 playwright@1.65.2
           npx playwright install --with-deps chromium
 
       - name: Génération des PDF
