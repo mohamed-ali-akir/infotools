@@ -2,7 +2,7 @@
 
 Le but est de pouvoir **expliquer et modifier** le projet sans aide le jour de l'oral. Fais chaque exercice **sans regarder la correction**, sur une branche à part (`git checkout -b exercices`), puis compare.
 
-Les corrections des exercices 3 et 4 ont été vérifiées par de vrais tests. Reviens ensuite au projet propre avec `git checkout claude/exciting-edison-wb7gvq` (ou `main` une fois la branche fusionnée).
+Les corrections des exercices 3 et 4 ont été vérifiées par de vrais tests. Reviens ensuite au projet propre avec `git checkout main`.
 
 ---
 
