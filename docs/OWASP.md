@@ -4,7 +4,7 @@
 |---|---|
 | **Date** | 05/12/2026 |
 | **Commit audité** | `5726ddb` (fusion de la PR #14) |
-| **Méthode** | audit assisté par IA, relu par l'auteur ; outils : lecture complète du code (routes, contrôleurs, FormRequests, Policies, modèles, services, middleware, vues Blade, configuration, migrations, CI), tests Pest existants, `composer audit` (CI), actionlint 1.7.12 et analyse YAML pour le nouveau workflow |
+| **Méthode** | audit assisté par IA, relu par l'auteur ; outils : lecture complète du code (routes, contrôleurs, FormRequests, Policies, modèles, services, middleware, vues Blade, configuration, migrations, CI), tests Pest existants, `composer audit` (CI), actionlint 1.7.12, analyse YAML et `bash -n` de chaque bloc `run:` du nouveau workflow, programmes `jq` testés sur une sortie piégée (backticks, apostrophes, `$(`) |
 | **Périmètre** | portail web (session), API REST v1 (jetons Sanctum), connexion Active Directory, commandes artisan, CI GitHub Actions |
 | **Hors périmètre** | serveur web, proxy inverse, base MySQL de production, contrôleur de domaine, application C# (mission 1) |
 
@@ -29,14 +29,14 @@ Les tests n'ont pas pu être lancés sur le poste de l'audit (PHP absent) : la C
 
 | Id | Catégorie | Gravité | Constat | État |
 |---|---|---|---|---|
-| E1 | A02 / A07 | élevée | annuaire simulé accepté hors production (liste noire) | **corrigé** |
+| E1 | A02 / A07 | élevée | annuaire simulé accepté hors production (liste noire), et `.env.example` livré en `APP_ENV=local`, autorisé par la liste blanche | **corrigé** |
 | M1 | A02 | moyenne | proxy inverse non déclaré | ouvert |
 | M2 | A07 | moyenne | retrait d'un groupe AD sans effet avant 8 h | ouvert |
 | M3 | A06 | moyenne | un commercial efface les achats d'un client | ouvert |
 | M4 | A10 / A09 | moyenne | écritures non transactionnelles avec leur ligne d'audit | ouvert |
 | M5 | A09 / A08 | moyenne | aucune alerte, journal effaçable hors application | ouvert |
 | F1 | A02 | faible | CSP `style-src 'unsafe-inline'` | ouvert |
-| F2 | A02 | faible | `.env.example` en `APP_ENV=local`, `LOG_LEVEL=debug` | ouvert |
+| F2 | A02 | faible | `.env.example` en `LOG_LEVEL=debug` (`APP_ENV=local` corrigé avec E1) | ouvert |
 | F3 | A04 | faible | vérification du certificat AD non imposée par le code | ouvert |
 | F4 | A03 | faible | ni détection de secrets ni analyse statique en CI | ouvert |
 | F5 | A10 | faible | échec de recherche LDAP → erreur 500, AD injoignable non journalisé | ouvert |
@@ -65,19 +65,20 @@ Les tests n'ont pas pu être lancés sur le poste de l'audit (PHP absent) : la C
 
 **Ce qui protège**
 - En-têtes sur toutes les réponses : `app/Http/Middleware/SecurityHeaders.php:19-34` (CSP `script-src 'self'`, `frame-ancestors 'none'`, `nosniff`, HSTS en HTTPS), branché dans `bootstrap/app.php:26-29`.
-- `.env.example` sûr : `APP_DEBUG=false`, `LDAP_FAKE=false`, LDAPS (lignes 5, 60, 71) ; `config/app.php:29,42` : production et debug désactivé par défaut.
+- `.env.example` sûr : `APP_ENV=production`, `APP_DEBUG=false`, `LDAP_FAKE=false`, LDAPS (lignes 4, 7, 73, 62) ; `config/app.php:29,42` : production et debug désactivé par défaut.
 - Production : liens en HTTPS (`AppServiceProvider.php:58-60`), cookie `secure` (`config/session.php:174`), `http_only` (187), `same_site=lax` (204).
 - JavaScript hors des pages (`public/js/confirm.js`) : la CSP n'a pas besoin de `'unsafe-inline'` pour les scripts.
 
 **Ce qui manquait (corrigé)**
 - **E1 (élevée, corrigée)** : l'annuaire simulé (mot de passe `password` pour tous, dont le compte responsable `claire.leroy`) n'était refusé qu'avec `APP_ENV=production`. Un serveur de recette (`staging`), ou un `APP_ENV` mal tapé (`prod`), avec `LDAP_FAKE=true` ouvrait tout le CRM sans mot de passe réel. La règle est maintenant une liste blanche : l'annuaire simulé n'est accepté qu'en `local` et `testing` (`app/Providers/AppServiceProvider.php:42`).
-  - Test écrit d'abord : `tests/Unit/LdapTlsTest.php`, `test_fake_directory_is_refused_outside_local_and_testing` (`staging`, `prod`, `recette`).
-  - Documentation mise à jour : `README.md`, `docs/DOC-TECHNIQUE.md`, commentaire de `.env.example`.
+  - Mais `.env.example` livrait `APP_ENV=local`, qui est **dans** cette liste blanche : un serveur installé par copie du modèle et resté en `local` acceptait `LDAP_FAKE=true` (et `ldap://` en clair, `LdapAuthenticator.php:26`). `.env.example` livre donc maintenant `APP_ENV=production` (ligne 4) ; le poste de développement passe à `local` explicitement (README, `docs/DOC-TECHNIQUE.md`). La CI n'en dépend pas : `phpunit.xml` impose `testing` et le job `mysql-dump` lance ses commandes avec `--force`.
+  - Tests écrits d'abord : `tests/Unit/LdapTlsTest.php`, `test_fake_directory_is_refused_outside_local_and_testing` (`staging`, `prod`, `recette`) et `test_example_configuration_is_safe` (`APP_ENV=production`, `APP_DEBUG=false`). Le premier constate le refus après le `try` : un `$this->fail()` dans le `try` lèverait `AssertionFailedError`, qui hérite de `RuntimeException` et serait avalée par le `catch` (test toujours vert).
+  - Documentation mise à jour : `README.md`, `docs/DOC-TECHNIQUE.md`, `docs/GUIDE-LARAVEL.md`, `scripts/preuves-securite.sh`, commentaires de `.env.example`.
 
 **Ce qui manque encore**
 - **M1 (moyenne)** : aucun proxy de confiance déclaré (`trustProxies`). Derrière un proxy inverse : toutes les requêtes ont l'adresse IP du proxy, donc le limiteur de 20 connexions par minute et par IP (`AppServiceProvider.php:84-90`) devient global (un attaquant bloque la connexion de tout le monde), l'IP du journal d'audit est fausse, `isSecure()` est faux (pas de HSTS). Déjà cité dans les limites du README. *Piste* : `$middleware->trustProxies(at: env('TRUSTED_PROXIES'))` dans `bootstrap/app.php`, avec un test qui envoie `X-Forwarded-For` depuis une adresse de confiance et une autre non.
 - **F1 (faible)** : CSP `style-src 'self' 'unsafe-inline'` (`SecurityHeaders.php:28`), à cause du CSS écrit dans `layouts/app.blade.php:16-32`. *Piste* : déplacer le CSS dans `public/css/app.css`, retirer `'unsafe-inline'`, adapter `SecurityHeadersTest`.
-- **F2 (faible)** : `.env.example` livre `APP_ENV=local` (ligne 2) et `LOG_LEVEL=debug` (ligne 22). Une installation qui le copie sans relire la checklist de mise en production garde `local`, qui autorise le LDAP non chiffré (`LdapAuthenticator.php:26`). La checklist (`docs/DOC-TECHNIQUE.md`, section 15) le dit. *Piste* : commande `php artisan about`/test qui échoue si `APP_ENV=production` et `APP_DEBUG=true` ou `LOG_LEVEL=debug`.
+- **F2 (faible)** : `.env.example` livre `LOG_LEVEL=debug` (ligne 24) : une installation copiée sans relire la checklist de mise en production (`docs/DOC-TECHNIQUE.md`, section 15) journalise au niveau debug. Le volet `APP_ENV=local` de ce constat est corrigé avec E1. *Piste* : commande `php artisan about`/test qui échoue si `APP_ENV=production` et `APP_DEBUG=true` ou `LOG_LEVEL=debug`.
 
 **Contrôle** : `tests/Feature/SecurityHeadersTest.php`, `tests/Unit/LdapTlsTest.php` (dont `test_example_configuration_is_safe`). Pas de scan dynamique (ZAP) : *piste* d'un job ZAP baseline sur `php artisan serve` en CI.
 
@@ -195,16 +196,26 @@ Les tests n'ont pas pu être lancés sur le poste de l'audit (PHP absent) : la C
 
 L'application n'appelle aucun LLM. Seul le workflow de CI `.github/workflows/audit-ia.yml` envoie le diff des PR à Claude ; voici comment il est borné.
 
+### Revue IA des PR : ce que l'agent peut et ne peut pas faire
+
+Le workflow sépare trois rôles :
+1. **Préparation (shell, déterministe)** : retire de l'espace de travail toute configuration d'agent apportée par la PR, à toute profondeur (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.mcp.json`, dossiers `.claude/` avec leurs réglages et hooks), puis écrit `.audit-ia/pr.diff`, `pr.stat` et `pr.log` avec `git diff`/`git log`. Seuls les SHA de base et de tête passent par l'environnement ; aucun texte de PR (titre, description, nom de branche) n'est interpolé dans un bloc `run:`.
+2. **Revue (agent)** : l'agent **peut** lire le dépôt et ces fichiers avec `Read`, `Grep` et `Glob`, et rendre un JSON conforme à un schéma strict (`critical`, `high`, `medium`, `low`, `summary_markdown` ; aucune autre clé). Il **ne peut pas** lancer de commande (`Bash` interdit, donc ni `git` ni `gh`), écrire ou modifier un fichier, aller sur le réseau (`WebFetch`, `WebSearch`), lancer un sous-agent, ni lire `/proc`. Il ne publie rien.
+3. **Publication (shell)** : valide le JSON (sortie vide, invalide, compteur négatif ou non entier, synthèse vide : **le job échoue**), publie ou met à jour **un seul** commentaire repéré par le marqueur `<!-- audit-ia -->` (et écrit par `github-actions[bot]`) via `jq` + `gh api`, le texte passant uniquement par des fichiers et l'environnement ; enfin le job échoue si `critical > 0`.
+
+**Pourquoi `/proc` est interdit.** Les jetons (`CLAUDE_CODE_OAUTH_TOKEN`, `GITHUB_TOKEN`) restent dans l'environnement du processus de l'agent : `Read` de `/proc/self/environ` (ou de l'environnement d'un processus parent) les lirait, puis une PR piégée pourrait les faire recopier dans le commentaire. D'où `--disallowedTools "Read(//proc/**)"` (chemin absolu ; `Read(/proc/**)` est bloqué en plus), règle qui vaut aussi pour `Grep` et `Glob`. C'est aussi pourquoi l'agent n'a ni `Bash(git diff:*)` (`git diff --no-index /proc/self/environ …` ou `--output=` permettaient de lire l'environnement ou d'écrire un fichier) ni `gh pr comment` (commentaire possible sur n'importe quelle PR, et un échec de publication laissait le job vert sans commentaire).
+
 | Risque | Mesure dans `audit-ia.yml` | Reste à savoir |
 |---|---|---|
-| LLM01 Injection de prompt | le prompt déclare le contenu de la PR non fiable ; seuls le dépôt, le numéro et les SHA sont injectés (jamais le titre ni la description) ; pas de PR de fork ni de bot | un texte piégé peut fausser le commentaire, pas agir au-delà des outils permis |
-| LLM02 Divulgation d'informations sensibles | aucun Bash libre (pas d'accès aux variables d'environnement) ; `persist-credentials: false` ; le secret n'est lu que par l'action | le diff part chez Anthropic : ne jamais committer de secret (voir F4) |
-| LLM05 Traitement de sortie non sécurisé | le verdict passe par une variable d'environnement et `jq`, jamais collé dans un script ; nombre de critiques validé par une expression régulière | le commentaire est du Markdown affiché par GitHub (pas de HTML actif) |
-| LLM06 Autonomie excessive | outils limités à `Read`, `Grep`, `Glob`, `git diff`, `git log`, `gh pr comment` ; `--permission-mode default` (le reste est refusé) ; écriture et `git push` interdits ; jeton GitHub `contents: read`, `pull-requests: write` | `gh pr comment` peut écrire n'importe quel texte sur la PR |
-| LLM10 Consommation non bornée | `--max-turns 30`, `timeout-minutes: 15`, une exécution par PR (les précédentes sont annulées), brouillons exclus | chaque revue consomme du quota de l'abonnement du propriétaire |
+| LLM01 Injection de prompt | le prompt déclare le contenu de la PR non fiable ; seuls le dépôt et le numéro de PR sont injectés dans le prompt (jamais le titre ni la description) ; configuration d'agent de la PR retirée avant la revue ; pas de PR de fork, de brouillon ni de bot | un texte piégé peut fausser le commentaire ou les compteurs, pas agir : l'agent n'a aucun outil d'action |
+| LLM02 Divulgation d'informations sensibles | aucun `Bash` ; `/proc` interdit en lecture (jetons dans l'environnement) ; `persist-credentials: false` (aucun jeton dans `.git`) ; le secret n'est lu que par l'action | le diff part chez Anthropic : ne jamais committer de secret (voir F4) |
+| LLM05 Traitement de sortie non sécurisé | sortie structurée à schéma strict, revalidée par `jq` (fail-closed) ; texte publié via `jq --rawfile` et `gh api --input`, jamais collé dans un script ni dans une ligne de commande | le commentaire est du Markdown affiché par GitHub (HTML actif filtré par GitHub) |
+| LLM06 Autonomie excessive | outils `Read`, `Grep`, `Glob` seulement ; `--permission-mode default` (tout le reste est refusé) ; publication par une étape shell, sur la seule PR courante ; jeton GitHub `contents: read`, `pull-requests: write` | l'étape de publication, elle, détient `pull-requests: write` |
+| LLM10 Consommation non bornée | `--max-turns 30`, `timeout-minutes: 20`, une exécution par PR (les précédentes sont annulées), brouillons exclus | chaque revue consomme du quota de l'abonnement du propriétaire |
 
 ## Historique
 
 | Date | Commit | Changement |
 |---|---|---|
 | 05/12/2026 | `5726ddb` | premier audit OWASP Top 10 2025 ; correction de E1 ; ajout de la revue IA des PR (`audit-ia.yml`) |
+| 05/12/2026 | `c0f0a82` | revue IA réduite à la lecture (`Read`, `Grep`, `Glob`, `/proc` interdit), diff préparé et commentaire publié par le workflow, sortie validée (fail-closed), configuration d'agent de la PR retirée ; E1 complété (`.env.example` en `APP_ENV=production`) ; test de E1 rendu effectif (`AssertionFailedError` n'est plus avalée) ; F2 réduit à `LOG_LEVEL=debug` |
