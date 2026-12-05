@@ -38,6 +38,10 @@ class LdapTlsTest extends TestCase
         // .env.example est copié tel quel par les nouveaux arrivants et par la CI
         $this->assertStringStartsWith('ldaps://', (string) $this->envExample('LDAP_HOST'));
         $this->assertSame('false', $this->envExample('LDAP_FAKE'));
+        // « local » est dans la liste blanche de l'annuaire simulé et autorise ldap:// en clair :
+        // une installation copiée sans relecture doit rester fermée (audit OWASP F2/E1).
+        $this->assertSame('production', $this->envExample('APP_ENV'));
+        $this->assertSame('false', $this->envExample('APP_DEBUG'));
     }
 
     public function test_clear_text_ldap_is_refused_outside_local_environment(): void
