@@ -64,6 +64,30 @@ class LdapTlsTest extends TestCase
         }
     }
 
+    /**
+     * Liste blanche, pas liste noire : un serveur de recette (APP_ENV=staging) ou une valeur
+     * mal tapée (« prod ») avec LDAP_FAKE=true ouvrirait le CRM à tous avec « password ».
+     * Audit OWASP A02/A07 (docs/OWASP.md).
+     */
+    public function test_fake_directory_is_refused_outside_local_and_testing(): void
+    {
+        config(['ldap.fake' => true]);
+
+        foreach (['staging', 'prod', 'recette'] as $env) {
+            $this->app['env'] = $env;
+            (new AppServiceProvider($this->app))->register();
+
+            try {
+                $this->app->make(LdapAuthenticatorInterface::class);
+                $this->fail("Annuaire simulé accepté avec APP_ENV={$env}");
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('LDAP_FAKE', $e->getMessage());
+            } finally {
+                $this->app['env'] = 'testing';
+            }
+        }
+    }
+
     public function test_fake_directory_still_works_outside_production(): void
     {
         config(['ldap.fake' => true]);
