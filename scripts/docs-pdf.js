@@ -38,6 +38,7 @@ const css = `
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch();
+  const echecs = [];
   for (const [file, title] of Object.entries(files)) {
     let md = fs.readFileSync(path.join(DOCS, file), 'utf8');
     // blocs mermaid -> <div class="mermaid"> ; liens .md internes -> texte
@@ -62,10 +63,15 @@ const css = `
         footerTemplate: `<div style="font-size:8px;width:100%;text-align:center;color:#888">CRM InfoTools – ${title} – page <span class="pageNumber"></span>/<span class="totalPages"></span></div>`,
         printBackground: true });
       console.log(file, '->', path.basename(out), err ? 'ERREUR MERMAID: ' + err : 'ok', (fs.statSync(out).size / 1024 | 0) + ' Ko');
+      if (err) echecs.push(file); // un schéma cassé ne doit pas finir dans une release
     } finally {
       await p.close();
       fs.rmSync(tmp, { force: true }); // la page HTML intermédiaire ne reste pas dans scripts/, même en cas d'erreur
     }
   }
   await b.close();
-})();
+  if (echecs.length) {
+    console.error('Erreur Mermaid dans : ' + echecs.join(', '));
+    process.exit(1);
+  }
+})().catch((e) => { console.error(e); process.exit(1); });
