@@ -91,6 +91,9 @@ jobs:
       - id: review
         name: Revue IA
         uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        env:
+          # Les processus lancés par l'agent ne reçoivent pas les jetons de l'environnement
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -138,13 +141,13 @@ jobs:
               « Croisement avec docs/OWASP.md ». S'il n'y a aucun constat, dis-le en une phrase.
           # Lecture seule : ni Bash, ni git, ni gh, ni écriture, ni réseau. /proc est interdit car les
           # jetons (OAuth, GITHUB_TOKEN) sont dans l'environnement du processus (/proc/self/environ).
-          # « //chemin » = chemin absolu pour les règles de permission (elles valent aussi pour Grep et Glob) ;
-          # « /chemin » est bloqué en plus.
+          # « //chemin » = chemin absolu pour les règles de permission (elles valent aussi pour Grep et Glob).
+          # --permission-mode dontAsk : tout ce qui n'est pas autorisé est refusé (sinon l'action passe en mode auto).
           claude_args: >-
             --max-turns 30
-            --permission-mode default
+            --permission-mode dontAsk
             --allowedTools "Read,Grep,Glob"
-            --disallowedTools "Bash,Edit,MultiEdit,Write,NotebookEdit,WebFetch,WebSearch,Task,Read(//proc/**),Read(/proc/**)"
+            --disallowedTools "Bash,Edit,MultiEdit,Write,NotebookEdit,WebFetch,WebSearch,Task,Read(//proc/**),Read(//sys/**)"
             --json-schema '{"type":"object","additionalProperties":false,"required":["critical","high","medium","low","summary_markdown"],"properties":{"critical":{"type":"integer","minimum":0},"high":{"type":"integer","minimum":0},"medium":{"type":"integer","minimum":0},"low":{"type":"integer","minimum":0},"summary_markdown":{"type":"string","minLength":1,"maxLength":60000}}}'
 
       # Fail-closed : sortie vide, JSON invalide ou champ manquant => le job échoue.
@@ -173,6 +176,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          RESULT: ${{ steps.review.outputs.structured_output }}
         run: |
           set -euo pipefail
           marker='<!-- audit-ia -->'
@@ -182,6 +186,11 @@ jobs:
             + .summary_markdown
             + "\n\n_Revue automatique, à relire : elle ne remplace ni les tests ni la revue humaine._"
           ' "$RUNNER_TEMP/result.json" > "$RUNNER_TEMP/comment.md"
+          # Aucun jeton ne doit sortir dans le commentaire (le texte n'est jamais affiché)
+          if printf '%s' "$RESULT" | grep -qE 'sk-ant-|ghp_|ghs_|gho_|github_pat_'; then
+            echo "::error::Le commentaire contient un motif de jeton : publication refusée."
+            exit 1
+          fi
           jq -n --rawfile body "$RUNNER_TEMP/comment.md" '{body: $body}' > "$RUNNER_TEMP/comment.json"
           # Un seul commentaire par PR, repéré par le marqueur, mis à jour à chaque push
           id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
