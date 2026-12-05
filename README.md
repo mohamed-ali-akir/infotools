@@ -43,13 +43,20 @@ composer install
 cp .env.example .env && php artisan key:generate
 ```
 
+`.env.example` livre les valeurs sûres d'un serveur (`APP_ENV=production`, `LDAP_FAKE=false`). Sur ton poste, mets dans `.env` :
+
+```dotenv
+APP_ENV=local
+LDAP_FAKE=true
+```
+
 ```bash
 touch database/database.sqlite && php artisan migrate:fresh --seed
 ```
 
 Sous Windows, `cp` devient `Copy-Item` et `touch` devient `New-Item database\database.sqlite -ItemType File`.
 
-**Se connecter sans Active Directory.** `.env.example` livre `LDAP_FAKE=false`, la valeur sûre. Sur ton poste, mets `LDAP_FAKE=true` dans `.env`, puis :
+**Se connecter sans Active Directory.** `LDAP_FAKE=true` active l'annuaire simulé. Après toute modification de `.env` :
 
 ```bash
 php artisan config:clear
@@ -101,7 +108,7 @@ Le portail et l'API partagent les mêmes règles de validation, de droits, de lo
 - Limitation de débit : 5 essais de connexion par minute pour un même identifiant depuis une même adresse IP, 20 par minute par adresse IP tous identifiants confondus, 60 requêtes d'API et 120 pages du portail par minute par utilisateur.
 - Jetons d'API qui expirent après 8 h, révoqués à la déconnexion, purgés chaque nuit.
 - En-têtes HTTP (CSP, HSTS, `X-Frame-Options`…) ; en production, liens générés en HTTPS et cookie de session « secure ». La redirection de HTTP vers HTTPS est à régler sur le serveur web.
-- `.env.example` sûr par défaut : `APP_DEBUG=false`, `LDAP_FAKE=false`, LDAPS.
+- `.env.example` sûr par défaut : `APP_ENV=production`, `APP_DEBUG=false`, `LDAP_FAKE=false`, LDAPS.
 - Audit OWASP Top 10 (2025) assisté par IA : [docs/OWASP.md](docs/OWASP.md), revue IA sur chaque PR.
 
 ## Limites connues

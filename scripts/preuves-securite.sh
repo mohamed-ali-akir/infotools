@@ -3,7 +3,7 @@
 # les vraies réponses HTTP (preuves du rapport d'exécution).
 #
 # Prérequis : base de test remplie et annuaire simulé
-#   php artisan migrate:fresh --seed      (LDAP_FAKE=true dans .env)
+#   php artisan migrate:fresh --seed      (APP_ENV=local et LDAP_FAKE=true dans .env)
 #   php artisan serve                     (dans un autre terminal)
 # Utilisation : ./scripts/preuves-securite.sh [URL]   (par défaut http://127.0.0.1:8000)
 set -uo pipefail
