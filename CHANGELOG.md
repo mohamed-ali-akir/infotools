@@ -2,9 +2,9 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/).
 
-Le workflow `release.yml` publie la section `## [x.y.z]` correspondant au tag `vx.y.z` comme notes de la release. Avant de poser un tag, renommer la section « Non publié » en `[x.y.z] - AAAA-MM-JJ`.
+Le workflow `release.yml` publie la section `## [x.y.z]` correspondant au tag `vx.y.z` comme notes de la release. Avant de poser un tag, renommer la section en cours en `[x.y.z] - AAAA-MM-JJ`.
 
-## [Non publié]
+## [1.0.0] - 2026-12-05
 
 ### Ajouté
 - CRM InfoTools : portail web et API REST v1 (clients, rendez-vous, produits, achats) avec authentification par Active Directory (LDAPS ou STARTTLS), rôles commercial et responsable.
@@ -17,3 +17,5 @@ Le workflow `release.yml` publie la section `## [x.y.z]` correspondant au tag `v
 ### Modifié
 - Les PDF de `docs/pdf/` ne sont plus versionnés : ils se régénèrent avec `scripts/docs-pdf.js` et sont joints à chaque release.
 - Nombre de tests mis à jour dans la documentation.
+
+[1.0.0]: https://github.com/mohamed-ali-akir/infotools/compare/abc0c18...v1.0.0
