@@ -27,6 +27,8 @@ Ce rapport rassemble les résultats de la campagne définie dans le [plan de tes
 | Test d'intégration AD | Samba 4.19 AD DC (`corp.local`), LDAPS 636 et STARTTLS 389 | 5 tests ✅ dans chaque mode |
 | Échanges HTTP réels | `php artisan serve` (`APP_DEBUG=false`) + `curl`, jeu d'essai | toutes les réponses conformes |
 
+> Les chiffres de cette section sont ceux de la campagne du 18/11/2026 (preuves dans `rapport/`). Depuis, la suite a grandi : voir le [README](../README.md#tests) pour le nombre actuel, mesuré par l'intégration continue.
+
 **Répartition des 94 tests :**
 - 88 s'exécutent partout ;
 - 1 est propre à MySQL (`SharedSchemaTest`) ;

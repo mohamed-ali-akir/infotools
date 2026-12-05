@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Ldap\DemoLdapAuthenticator;
 use App\Services\Ldap\FakeLdapAuthenticator;
 use App\Services\Ldap\LdapAuthenticator;
 use App\Services\Ldap\LdapAuthenticatorInterface;
@@ -35,6 +36,15 @@ class AppServiceProvider extends ServiceProvider
         // d'ouvrir le CRM à n'importe qui (LDAP_FAKE oublié à true). Liste blanche : un serveur de
         // recette (staging) ou un APP_ENV mal tapé est refusé comme la production.
         $this->app->bind(LdapAuthenticatorInterface::class, function () {
+            // Démo hébergée : comptes demo.* en base (mots de passe aléatoires), jamais « password ».
+            if (config('ldap.demo')) {
+                if (config('ldap.fake')) {
+                    throw new RuntimeException('DEMO_MODE=true et LDAP_FAKE=true sont incompatibles : mettre LDAP_FAKE=false dans .env.');
+                }
+
+                return new DemoLdapAuthenticator;
+            }
+
             if (! config('ldap.fake')) {
                 return new LdapAuthenticator;
             }

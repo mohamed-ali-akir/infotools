@@ -25,6 +25,10 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+# PDF de la documentation : générés par la CI à chaque release (scripts/docs-pdf.js), joints à la release
+/docs/pdf/
+/scripts/node_modules/
+
 # preuves de la campagne de tests (livrables)
 !docs/rapport/*.log
 

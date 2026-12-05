@@ -74,7 +74,7 @@ Ouvre ensuite `http://infotools.test` avec Herd, ou lance `php artisan serve` et
 php artisan test
 ```
 
-130 tests : 124 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
+138 tests : 132 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
 
 Ils couvrent :
 - les droits (IDOR, responsable, réattribution d'un client) ;
@@ -133,10 +133,17 @@ Les noms de classes, de méthodes, de variables et de tests sont en anglais, com
 | [Guide Laravel pour débutants](docs/GUIDE-LARAVEL.md) | camarades qui découvrent Laravel | trajet d'une requête dans le code, lexique, exercice |
 | [Rapport d'exécution des tests](docs/rapport-execution.md) | jury | campagne de sécurité, couverture, preuves (`docs/rapport/`) |
 | [Préparation à l'oral](docs/PREPARATION-ORAL.md) et [exercices](docs/EXERCICES.md) | moi, camarades | démonstration, questions du jury, exercices corrigés |
+| [Déploiement de la démo](docs/DEPLOIEMENT_DEMO.md) | moi | mettre en ligne une instance de démonstration sur alwaysdata (comptes `demo.*`, mots de passe aléatoires) |
 | [Schéma commun](docs/SCHEMA-COMMUN.md) | groupe (missions 1 à 4) | une base partagée, vues pour l'application C#, décisions à prendre |
 | [Dossier de projet](docs/dossier-projet/) | groupe | modèles : Gantt, compte rendu de réunion, devis de la mission 2 |
 
-Les versions PDF de ces documents sont dans [`docs/pdf/`](docs/pdf/). Le rapport, les journaux de `docs/rapport/` et les PDF datent de la campagne de tests du 18/11/2026.
+Les versions PDF de ces documents ne sont plus dans le dépôt : elles sont générées à chaque [release](https://github.com/mohamed-ali-akir/infotools/releases/latest) (workflow `release.yml`) et jointes à celle-ci. Pour les régénérer soi-même : `node scripts/docs-pdf.js` (marked, mermaid et playwright, voir l'en-tête du script). Le rapport et les journaux de `docs/rapport/` datent de la campagne de tests du 18/11/2026.
+
+### PDF de la dernière release
+
+La première release, `v1.0.0`, est publiée par la CI (`release.yml`) : le tag est posé juste après la fusion, donc ces liens renvoient une erreur 404 jusqu'à sa publication.
+
+[documentation technique](https://github.com/mohamed-ali-akir/infotools/releases/latest/download/DOC-TECHNIQUE.pdf), [documentation utilisateur](https://github.com/mohamed-ali-akir/infotools/releases/latest/download/DOC-UTILISATEUR.pdf), [rapport d'exécution](https://github.com/mohamed-ali-akir/infotools/releases/latest/download/rapport-execution.pdf), [plan de tests de sécurité](https://github.com/mohamed-ali-akir/infotools/releases/latest/download/plan-tests-securite.pdf), [guide Laravel](https://github.com/mohamed-ali-akir/infotools/releases/latest/download/GUIDE-LARAVEL.pdf), [préparation à l'oral](https://github.com/mohamed-ali-akir/infotools/releases/latest/download/PREPARATION-ORAL.pdf), [exercices](https://github.com/mohamed-ali-akir/infotools/releases/latest/download/EXERCICES.pdf), [schéma commun](https://github.com/mohamed-ali-akir/infotools/releases/latest/download/SCHEMA-COMMUN.pdf), [Gantt](https://github.com/mohamed-ali-akir/infotools/releases/latest/download/GANTT.pdf), [devis](https://github.com/mohamed-ali-akir/infotools/releases/latest/download/DEVIS-MISSION2.pdf), [modèle de compte rendu](https://github.com/mohamed-ali-akir/infotools/releases/latest/download/MODELE-COMPTE-RENDU.pdf).
 
 ## Commandes utiles
 
