@@ -20,7 +20,7 @@ class MigrationRollbackTest extends TestCase
         $this->artisan('migrate:fresh')->assertSuccessful();
 
         foreach ([1, 2] as $round) {
-            $this->artisan('migrate:rollback', ['--step' => 2])->assertSuccessful();
+            $this->artisan('migrate:rollback', ['--step' => 3])->assertSuccessful();
             $this->assertFalse(Schema::hasIndex('clients', ['user_id', 'name']), "aller-retour {$round}");
             $this->artisan('migrate')->assertSuccessful();
             $this->assertTrue(Schema::hasIndex('clients', ['user_id', 'name']), "aller-retour {$round}");

@@ -103,6 +103,10 @@ class SearchAndHistoryTest extends TestCase
         $this->assertContains(['status'], $indexes('clients'));
         $this->assertContains(['name'], $indexes('products'));
         $this->assertContains(['role'], $indexes('users'));
+
+        // tri du responsable (sans filtre de propriétaire) et suppression en cascade des RDV d'un client
+        $this->assertContains(['name'], $indexes('clients'));
+        $this->assertContains(['client_id'], $indexes('appointments'));
     }
 
     public function test_pagination_links_are_in_french(): void
