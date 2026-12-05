@@ -133,6 +133,7 @@ Les noms de classes, de méthodes, de variables et de tests sont en anglais, com
 | [Guide Laravel pour débutants](docs/GUIDE-LARAVEL.md) | camarades qui découvrent Laravel | trajet d'une requête dans le code, lexique, exercice |
 | [Rapport d'exécution des tests](docs/rapport-execution.md) | jury | campagne de sécurité, couverture, preuves (`docs/rapport/`) |
 | [Préparation à l'oral](docs/PREPARATION-ORAL.md) et [exercices](docs/EXERCICES.md) | moi, camarades | démonstration, questions du jury, exercices corrigés |
+| [Déploiement de la démo](docs/DEPLOIEMENT_DEMO.md) | moi | mettre en ligne une instance de démonstration sur alwaysdata (comptes `demo.*`, mots de passe aléatoires) |
 | [Schéma commun](docs/SCHEMA-COMMUN.md) | groupe (missions 1 à 4) | une base partagée, vues pour l'application C#, décisions à prendre |
 | [Dossier de projet](docs/dossier-projet/) | groupe | modèles : Gantt, compte rendu de réunion, devis de la mission 2 |
 

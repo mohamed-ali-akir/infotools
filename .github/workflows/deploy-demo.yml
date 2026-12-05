@@ -1,0 +1,52 @@
+# Déploiement de la démo sur alwaysdata, LANCÉ À LA MAIN (onglet Actions > Déploiement démo > Run workflow).
+# Inactif tant que les secrets ne sont pas créés : le job le signale et se termine en vert, sans rien déployer.
+# Mise en place pas à pas : docs/DEPLOIEMENT_DEMO.md
+#
+# Secrets de dépôt attendus (aucun n'est obligatoire pour le reste du dépôt) :
+#   DEMO_SSH_HOST         serveur SSH (ex. ssh-moncompte.alwaysdata.net)
+#   DEMO_SSH_USER         identifiant SSH
+#   DEMO_SSH_KEY          clé privée dédiée à ce déploiement (ed25519, sans mot de passe, droits limités à ce compte)
+#   DEMO_SSH_KNOWN_HOSTS  ligne known_hosts du serveur (ssh-keyscan -t ed25519 <hôte>, vérifiée à la main)
+#   DEMO_PATH             dossier du dépôt sur le serveur (ex. /home/moncompte/infotools)
+name: Déploiement démo
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Aucune action tierce, pas d'accès au dépôt : tout passe par SSH vers le serveur de démo
+      - name: Déployer (sauté sans secrets)
+        env:
+          SSH_HOST: ${{ secrets.DEMO_SSH_HOST }}
+          SSH_USER: ${{ secrets.DEMO_SSH_USER }}
+          SSH_KEY: ${{ secrets.DEMO_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEMO_SSH_KNOWN_HOSTS }}
+          DEMO_PATH: ${{ secrets.DEMO_PATH }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSH_KEY" ] || [ -z "$KNOWN_HOSTS" ] || [ -z "$DEMO_PATH" ]; then
+            echo "::notice::Secrets de la démo absents : déploiement sauté (voir docs/DEPLOIEMENT_DEMO.md)."
+            exit 0
+          fi
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then echo "SHA inattendu"; exit 1; fi
+
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/demo_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+          # Commande distante : le chemin est protégé par printf %q, le SHA a été validé ci-dessus
+          remote="cd $(printf '%q' "$DEMO_PATH") && git fetch --quiet origin $SHA && git checkout --quiet --force --detach FETCH_HEAD && bash scripts/deploy-demo.sh"
+          ssh -i ~/.ssh/demo_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" "$remote"
+          rm -f ~/.ssh/demo_key
