@@ -24,4 +24,8 @@ return [
     'ca_cert' => env('LDAP_CA_CERT'),
     // DEV uniquement : annuaire simulé (comptes dans FakeLdapAuthenticator, mot de passe "password")
     'fake' => (bool) env('LDAP_FAKE', false),
+    // DÉMO hébergée uniquement : annuaire simulé dont les comptes (demo.*) sont en base, avec un mot de passe
+    // aléatoire par compte (affiché une seule fois, au seed). Aucun vrai AD n'est interrogé. Jamais sur l'instance réelle.
+    // Voir docs/DEPLOIEMENT_DEMO.md. Incompatible avec LDAP_FAKE.
+    'demo' => (bool) env('DEMO_MODE', false),
 ];

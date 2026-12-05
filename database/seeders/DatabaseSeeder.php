@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Gate;
 class DatabaseSeeder extends Seeder
 {
     /** Catalogue InfoTools : logiciels et matériel (référence, nom, description, prix HT, stock). */
-    private const PRODUCTS = [
+    public const PRODUCTS = [
         ['IT-CRM-PRO', 'InfoTools CRM Pro', 'Licence annuelle du CRM, par utilisateur', 390.00, 500],
         ['IT-FACT', 'InfoTools Facturation', 'Module de facturation et devis, licence annuelle', 240.00, 500],
         ['IT-STOCK', 'InfoTools Stock', 'Gestion des stocks multi-entrepôts, licence annuelle', 290.00, 500],
