@@ -77,14 +77,19 @@ class LdapTlsTest extends TestCase
             $this->app['env'] = $env;
             (new AppServiceProvider($this->app))->register();
 
+            // L'échec est constaté APRÈS le try : $this->fail() lève AssertionFailedError, qui hérite
+            // de RuntimeException et serait sinon avalée par le catch (test toujours vert).
+            $refus = null;
             try {
                 $this->app->make(LdapAuthenticatorInterface::class);
-                $this->fail("Annuaire simulé accepté avec APP_ENV={$env}");
             } catch (RuntimeException $e) {
-                $this->assertStringContainsString('LDAP_FAKE', $e->getMessage());
+                $refus = $e;
             } finally {
                 $this->app['env'] = 'testing';
             }
+
+            $this->assertNotNull($refus, "Annuaire simulé accepté avec APP_ENV={$env}");
+            $this->assertStringContainsString('LDAP_FAKE', $refus->getMessage());
         }
     }
 
