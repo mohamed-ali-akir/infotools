@@ -87,6 +87,7 @@ CREATE TABLE `clients` (
   PRIMARY KEY (`id`),
   KEY `clients_user_id_name_index` (`user_id`,`name`),
   KEY `clients_status_index` (`status`),
+  KEY `clients_name_index` (`name`),
   CONSTRAINT `clients_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -271,6 +272,7 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (5,'2026_10_14_0000
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (6,'2026_10_14_114739_create_personal_access_tokens_table',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (7,'2026_11_29_000001_add_composite_indexes_to_crm_tables',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (8,'2026_12_01_000001_add_filter_indexes',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (9,'2026_12_05_000001_add_clients_name_and_appointments_client_indexes',1);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

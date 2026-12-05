@@ -14,6 +14,7 @@ CLAIRE_PASS="${SAMBA_CLAIRE_PASS:-$(random_pass)}"
 DEV_PASS="${SAMBA_DEV_PASS:-$(random_pass)}"
 BRUNO_PASS="${SAMBA_BRUNO_PASS:-$(random_pass)}"
 
+apt-get update
 apt-get install -y samba samba-ad-dc winbind ldap-utils
 systemctl disable --now smbd nmbd winbind 2>/dev/null || true
 rm -f /etc/samba/smb.conf
@@ -38,7 +39,8 @@ samba-tool group addmembers "Equipe Lyon" bruno.petit
 samba-tool group addmembers Commerciaux "Equipe Lyon"
 
 # Le certificat du DC est émis pour <nom-machine>.corp.local par l'autorité ci-dessous
-echo "127.0.0.1 $(hostname).corp.local" >> /etc/hosts
+HOSTS_LINE="127.0.0.1 $(hostname).corp.local"
+grep -qxF "$HOSTS_LINE" /etc/hosts || echo "$HOSTS_LINE" >> /etc/hosts
 echo "Mot de passe administrateur du domaine : $ADMIN_PASS"
 echo "Autorité de certification : /var/lib/samba/private/tls/ca.pem"
 echo "Test : LDAP_TEST_HOST=ldaps://$(hostname).corp.local:636 LDAP_TEST_BASE_DN='DC=corp,DC=local' LDAP_TEST_DOMAIN=corp.local \\"
