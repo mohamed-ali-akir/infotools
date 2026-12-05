@@ -172,7 +172,7 @@ Comptes de test (annuaire simulé, `LDAP_FAKE=true`), mot de passe `password` : 
 
 ## 7. Exercice pour vérifier que tu as compris : ajouter un champ « ville » aux clients
 
-1. **Migration** — dans `database/migrations/..._create_crm_tables.php`, ajoute `$table->string('city')->nullable();` dans la table `clients`, puis lance `php artisan migrate:fresh --seed`.
+1. **Migration** — crée une **nouvelle** migration (`php artisan make:migration add_city_to_clients_table --table=clients`), ajoute `$table->string('city')->nullable();` dans son `up()` et `$table->dropColumn('city');` dans son `down()`, puis lance `php artisan migrate`. Ne modifie jamais une migration déjà jouée.
 2. **Modèle** — ajoute `'city'` dans `$fillable` de `app/Models/Client.php`. Sans ça, la valeur est ignorée.
 3. **Validation** — ajoute `'city' => ['nullable', 'string', 'max:100', 'not_regex:/[<>]/'],` dans `StoreClientRequest`. La modification en hérite toute seule.
 4. **Vue** — ajoute un `<label>Ville <input name="city" ...></label>` dans `resources/views/clients/form.blade.php`, et une colonne dans `clients/index.blade.php`.
