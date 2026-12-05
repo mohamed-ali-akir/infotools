@@ -166,7 +166,7 @@ php artisan audit:analyse          # résultats des 3 requêtes d'analyse du jou
 php artisan config:clear           # à lancer après une modification du .env
 ```
 
-Comptes de test (annuaire simulé, `LDAP_FAKE=true`), mot de passe `password` : `claire.leroy` (responsable), `alice.martin`, `bob.durand`, `david.moreau` (commerciaux).
+Comptes de test (annuaire simulé : `APP_ENV=local` et `LDAP_FAKE=true` dans `.env`), mot de passe `password` : `claire.leroy` (responsable), `alice.martin`, `bob.durand`, `david.moreau` (commerciaux).
 
 ---
 

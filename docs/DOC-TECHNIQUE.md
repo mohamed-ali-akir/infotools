@@ -103,6 +103,8 @@ composer install
 cp .env.example .env && php artisan key:generate
 ```
 
+Puis, dans `.env` (le modèle livre les valeurs d'un serveur : `APP_ENV=production`, `LDAP_FAKE=false`) : `APP_ENV=local` et, pour se connecter sans AD, `LDAP_FAKE=true`. En `production`, `migrate:fresh` demande une confirmation et le cookie de session n'est envoyé qu'en HTTPS.
+
 ```bash
 touch database/database.sqlite && php artisan migrate:fresh --seed
 ```
@@ -115,7 +117,7 @@ Sous Windows PowerShell, `cp` devient `Copy-Item` et `touch` devient `New-Item d
 
 Avec Herd, l'application est servie sur `http://infotools.test`. Sinon, lance `php artisan serve`.
 
-**Comptes de test** : `.env.example` livre `LDAP_FAKE=false` (valeur sûre). Sur ton poste, mets `LDAP_FAKE=true` dans `.env` puis `php artisan config:clear` pour activer l'annuaire simulé (mot de passe `password`) :
+**Comptes de test** : `.env.example` livre `LDAP_FAKE=false` (valeur sûre). Sur ton poste, mets `APP_ENV=local` et `LDAP_FAKE=true` dans `.env` puis `php artisan config:clear` pour activer l'annuaire simulé (mot de passe `password`) :
 - `claire.leroy` : responsable ;
 - `alice.martin`, `bob.durand`, `david.moreau` : commerciaux, chacun avec 2 prospects (un seul pour `bob.durand`, dont un prospect est supprimé pour remplir le journal d'audit), 3 clients, des RDV passés et à venir, et des achats.
 
@@ -127,7 +129,7 @@ Le `.env` n'est **jamais versionné** (il contient `APP_KEY`). Le modèle est `.
 
 | Variable | Développement | Production | Rôle |
 |---|---|---|---|
-| `APP_ENV` / `APP_DEBUG` | `local` / `true` sur son poste (`false` dans `.env.example`) | `production` / **`false`** | ⚠️ à `true`, les erreurs montrent le code et les chemins du serveur |
+| `APP_ENV` / `APP_DEBUG` | `local` / `true` sur son poste (`production` / `false` dans `.env.example`) | `production` / **`false`** | ⚠️ à `true`, les erreurs montrent le code et les chemins du serveur |
 | `APP_KEY` | généré | généré | chiffrement des sessions (`php artisan key:generate`) |
 | `APP_URL` | `http://infotools.test` | `https://crm…` | URL de base |
 | `APP_LOCALE` | `fr` | `fr` | messages (`lang/fr/validation.php`, `lang/fr.json`) |
@@ -139,7 +141,7 @@ Le `.env` n'est **jamais versionné** (il contient `APP_KEY`). Le modèle est `.
 | `LDAP_CA_CERT` | vide | chemin d'un `.pem` | autorité interne qui a signé le certificat du DC (sinon la connexion TLS échoue) |
 | `LDAP_BASE_DN` / `LDAP_DOMAIN` | `DC=corp,DC=local` / `corp.local` | ceux du domaine | recherche et suffixe UPN |
 | `LDAP_COMMERCIAL_GROUP` / `LDAP_MANAGER_GROUP` | `Commerciaux` / `Responsables` | CN des groupes, ou DN complet pour exiger une OU | rôles (nom du groupe responsable **à confirmer par l'équipe SISR**) |
-| `LDAP_FAKE` | `true` sur son poste (`false` dans `.env.example`) | **`false`** | annuaire simulé ; à `true` avec `APP_ENV=production`, la connexion lève une erreur |
+| `LDAP_FAKE` | `true` sur son poste (`false` dans `.env.example`) | **`false`** | annuaire simulé ; à `true` hors `APP_ENV=local` ou `testing` (production, recette…), la connexion lève une erreur |
 
 Le fuseau horaire est fixé à `Europe/Paris` dans `config/app.php`.
 

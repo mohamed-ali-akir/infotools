@@ -30,15 +30,17 @@ class AppServiceProvider extends ServiceProvider
         // Quand un constructeur demande LdapAuthenticatorInterface, Laravel donne :
         //  - l'annuaire simulé si LDAP_FAKE=true dans .env (développement, jamais en production) ;
         //  - le vrai Active Directory sinon.
-        // L'annuaire simulé accepte « password » pour tous les comptes : en production, on refuse
-        // de démarrer la connexion plutôt que d'ouvrir le CRM à n'importe qui (LDAP_FAKE oublié à true).
+        // L'annuaire simulé accepte « password » pour tous les comptes : hors poste de développement
+        // (local) et tests automatiques (testing), on refuse de démarrer la connexion plutôt que
+        // d'ouvrir le CRM à n'importe qui (LDAP_FAKE oublié à true). Liste blanche : un serveur de
+        // recette (staging) ou un APP_ENV mal tapé est refusé comme la production.
         $this->app->bind(LdapAuthenticatorInterface::class, function () {
             if (! config('ldap.fake')) {
                 return new LdapAuthenticator;
             }
 
-            if ($this->app->isProduction()) {
-                throw new RuntimeException('LDAP_FAKE=true est interdit en production : mettre LDAP_FAKE=false dans .env.');
+            if (! $this->app->environment('local', 'testing')) {
+                throw new RuntimeException('LDAP_FAKE=true est réservé à APP_ENV=local ou testing : mettre LDAP_FAKE=false dans .env.');
             }
 
             return new FakeLdapAuthenticator;
