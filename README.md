@@ -67,7 +67,7 @@ Ouvre ensuite `http://infotools.test` avec Herd, ou lance `php artisan serve` et
 php artisan test
 ```
 
-129 tests : 123 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
+130 tests : 124 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
 
 Ils couvrent :
 - les droits (IDOR, responsable, réattribution d'un client) ;
@@ -102,6 +102,7 @@ Le portail et l'API partagent les mêmes règles de validation, de droits, de lo
 - Jetons d'API qui expirent après 8 h, révoqués à la déconnexion, purgés chaque nuit.
 - En-têtes HTTP (CSP, HSTS, `X-Frame-Options`…) ; en production, liens générés en HTTPS et cookie de session « secure ». La redirection de HTTP vers HTTPS est à régler sur le serveur web.
 - `.env.example` sûr par défaut : `APP_DEBUG=false`, `LDAP_FAKE=false`, LDAPS.
+- Audit OWASP Top 10 (2025) assisté par IA : [docs/OWASP.md](docs/OWASP.md), revue IA sur chaque PR.
 
 ## Limites connues
 
