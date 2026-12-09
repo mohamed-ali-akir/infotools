@@ -4,6 +4,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 Le workflow `release.yml` publie la section `## [x.y.z]` correspondant au tag `vx.y.z` comme notes de la release. Avant de poser un tag, renommer la section en cours en `[x.y.z] - AAAA-MM-JJ`.
 
+## [Non publié]
+
+### Ajouté
+- Colonne `timestamp` dans `audit_logs`, au nom exact du cahier des charges : colonne générée par la base, égale à `created_at` (migration `2026_12_09_000001`), et son test.
+- Guide `docs/CONNEXION-AD.md` : se connecter à l'AD de l'équipe SISR (informations à demander, `.env`, vérifications, dépannage).
+- Section « Conformité au cahier des charges » dans le README.
+
+### Modifié
+- Rapport d'exécution et journaux de `docs/rapport/` mis à jour (même nombre de tests que le README).
+- `MigrationRollbackTest` revient de 4 migrations en arrière (une migration de plus).
+
 ## [1.0.0] - 2026-12-05
 
 ### Ajouté

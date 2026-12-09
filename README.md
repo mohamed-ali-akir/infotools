@@ -15,7 +15,7 @@ Application **Laravel** qui permet aux commerciaux d'InfoTools de suivre leurs c
 - **Rendez-vous, clients et prospects** : ajout, modification, suppression, recherche et filtre par statut.
 - **Catalogue des produits** et **récapitulatif des achats** d'un client.
 - **Droits** : le responsable voit tout et attribue chaque client qu'il crée à un commercial ; un commercial ne voit que ses données.
-- **Journal d'audit** de chaque création, modification et suppression (valeurs avant et après), des connexions et des accès refusés, avec 3 requêtes d'analyse.
+- **Journal d'audit** de chaque création, modification et suppression (qui, quand, quoi, valeurs avant et après), des connexions et des accès refusés, avec 3 requêtes d'analyse et un export CSV.
 - **API REST v1** avec jetons Sanctum qui expirent après 8 h.
 
 ## Stack
@@ -74,7 +74,7 @@ Ouvre ensuite `http://infotools.test` avec Herd, ou lance `php artisan serve` et
 php artisan test
 ```
 
-138 tests : 132 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
+139 tests : 133 tournent partout, 1 seulement sur MySQL (vues partagées avec l'application C#), 5 seulement contre un AD réel (`tests/Feature/LdapIntegrationTest.php`, à lancer avec les variables `LDAP_TEST_*`, voir `scripts/samba-ad-test.sh`).
 
 Ils couvrent :
 - les droits (IDOR, responsable, réattribution d'un client) ;
@@ -111,6 +111,25 @@ Le portail et l'API partagent les mêmes règles de validation, de droits, de lo
 - `.env.example` sûr par défaut : `APP_ENV=production`, `APP_DEBUG=false`, `LDAP_FAKE=false`, LDAPS.
 - Audit OWASP Top 10 (2025) assisté par IA : [docs/OWASP.md](docs/OWASP.md), revue IA sur chaque PR.
 
+## Conformité au cahier des charges (mission 2)
+
+| Exigence | Réalisation | Preuve |
+|---|---|---|
+| Authentification par l'AD, accès réservé aux commerciaux | Bind LDAPS/STARTTLS sur l'AD, accès aux seuls membres du groupe `Commerciaux` ; le groupe `Responsables` est aussi admis, car la consigne générale dit que « le responsable a accès à tout ». Tout autre compte de l'AD (développeurs, administrateurs…) est refusé | `AuthTest`, `LdapRoleTest`, `LdapIntegrationTest` (AD réel) ; [connexion à l'AD du groupe](docs/CONNEXION-AD.md) |
+| Portail avec accueil personnalisé sur les RDV à venir | Accueil = RDV à venir de l'utilisateur connecté | `PortalTest` |
+| Page des produits | `/produits` et `GET /api/v1/products` | `PortalTest`, `ProductApiTest` |
+| Récapitulatif des achats d'un client | `/clients/{id}/achats` et `GET /api/v1/clients/{id}/purchases`, avec total | `PortalTest`, `ManagerAccessTest` |
+| Tests ≥ 60 % sur le périmètre API (contrôleurs API, FormRequests, Policies, services) | **100 %**. Ces classes ne s'exécutent qu'à travers une requête HTTP : elles sont testées par des tests Feature (ceux que le cahier des charges demande pour la sécurité), et les Policies et règles de l'annuaire aussi par des tests unitaires isolés (`tests/Unit`) | [couverture.md](docs/couverture.md) (classes incluses / exclues) |
+| 1. Contrôle d'accès / IDOR | Policies actives sur chaque action, listes filtrées par propriétaire | `IdorTest` (10), `ManagerAccessTest` (8) |
+| 2. Validation serveur (422, injection, XSS) | FormRequests sur chaque saisie | `ValidationTest` (10) |
+| 3. Limitation de débit | connexion : 5/min par identifiant et IP, 20/min par IP ; API : 60/min ; portail : 120/min | `ThrottlingTest` (4) |
+| 4. Logs d'audit en base | table `audit_logs` avec les champs minimum demandés : `user_id`, `table_name`, `row_id`, `action` (INSERT/UPDATE/DELETE), `changed` (avant → après) et `timestamp`, plus `ip`. `timestamp` est une colonne calculée par la base, toujours égale à `created_at` (nom utilisé par Laravel) | `AuditLogTest` (11) |
+| Tables critiques (customers, appointments, invoices, products/stock) | Noms Laravel `clients`, `appointments`, `purchases` (lignes facturées), `products` (avec `stock`), toutes journalisées. Pour l'application C#, des vues SQL les exposent sous les noms du cahier des charges (`customers`, `invoice_lines`) | `SharedSchemaTest` (MySQL), [schéma commun](docs/SCHEMA-COMMUN.md) |
+| 2 requêtes d'analyse de l'audit | 3 requêtes : RDV modifiés plus de 2 fois par semaine, suppressions par utilisateur, accès refusés par utilisateur | `AuditQueriesTest`, `php artisan audit:analyse` |
+| Export des logs d'audit | `php artisan audit:export` (CSV lisible dans Excel) | `AuditQueriesTest` |
+| Plan et rapport de tests de sécurité, au moins 3 tests Feature/HTTP | [plan](docs/plan-tests-securite.md), [rapport d'exécution](docs/rapport-execution.md) ; 24 tests dédiés à l'IDOR, la validation et la limitation de débit | `docs/rapport/` |
+| Jeu d'essai multi-commerciaux | 1 responsable, 3 commerciaux avec clients, RDV et achats | `DatabaseSeeder`, `database/sql/jeu-essai-mysql.sql` |
+
 ## Limites connues
 
 - Le schéma commun avec l'application C# (mission 1) reste à décider en groupe : voir [docs/SCHEMA-COMMUN.md](docs/SCHEMA-COMMUN.md).
@@ -129,6 +148,7 @@ Les noms de classes, de méthodes, de variables et de tests sont en anglais, com
 | Document | Pour qui | Contenu |
 |---|---|---|
 | [Documentation utilisateur](docs/DOC-UTILISATEUR.md) | commerciaux, responsable | chaque action, écran par écran, avec captures |
+| [Connexion à l'AD du groupe](docs/CONNEXION-AD.md) | moi, équipe SISR | informations à demander au SISR, `.env`, vérifications, dépannage |
 | [Documentation technique](docs/DOC-TECHNIQUE.md) | développeurs, administrateurs | architecture, installation, `.env`, base, AD, API, sécurité, mise en production, dépannage |
 | [Guide Laravel pour débutants](docs/GUIDE-LARAVEL.md) | camarades qui découvrent Laravel | trajet d'une requête dans le code, lexique, exercice |
 | [Rapport d'exécution des tests](docs/rapport-execution.md) | jury | campagne de sécurité, couverture, preuves (`docs/rapport/`) |

@@ -8,7 +8,8 @@ use LogicException;
 
 /**
  * Table « audit_logs » : le journal d'audit exigé par le cahier des charges.
- * Une ligne = qui (user_id), quand (created_at), quoi (action sur table_name / row_id),
+ * Une ligne = qui (user_id), quand (created_at, repris dans la colonne « timestamp » exigée par le
+ * cahier des charges), quoi (action sur table_name / row_id),
  * et le détail avant → après (changed, stocké en JSON).
  * Les lignes sont écrites par App\Services\AuditLogger.
  */
@@ -22,7 +23,8 @@ class AuditLog extends Model
     protected $fillable = ['user_id', 'table_name', 'row_id', 'action', 'changed', 'ip'];
 
     // changed est stocké en JSON en base ; le cast 'array' le convertit en tableau PHP
-    protected $casts = ['changed' => 'array', 'created_at' => 'datetime'];
+    // timestamp : colonne calculée par la base (copie de created_at), jamais écrite par l'application
+    protected $casts = ['changed' => 'array', 'created_at' => 'datetime', 'timestamp' => 'datetime'];
 
     /** Auteur de l'action (null pour un échec de connexion). */
     public function user(): BelongsTo

@@ -39,6 +39,8 @@ Cette solution est vérifiée automatiquement par `tests/Feature/SharedSchemaTes
           '{"before":{"status":"prospect"},"after":{"status":"client"}}', @ip, NOW());
   ```
 
+  Ne pas écrire la colonne `timestamp` : elle est calculée par la base à partir de `created_at` (une valeur envoyée est refusée par MySQL).
+
   La valeur de `table_name` est celle de la **table réelle** (`clients`), pas celle de la vue : ainsi les requêtes d'analyse (`docs/requetes-audit-mysql.sql`) couvrent toutes les applications.
 - **Un compte MySQL par application, avec les droits minimum** :
   - CRM web : droits complets sur ses tables (il gère les migrations) ;
