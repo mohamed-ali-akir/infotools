@@ -44,6 +44,7 @@ CREATE TABLE `audit_logs` (
   `changed` json DEFAULT NULL,
   `ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `timestamp` timestamp GENERATED ALWAYS AS (`created_at`) VIRTUAL,
   PRIMARY KEY (`id`),
   KEY `audit_logs_table_name_row_id_index` (`table_name`,`row_id`),
   KEY `audit_logs_user_id_index` (`user_id`),
@@ -273,6 +274,7 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (6,'2026_10_14_1147
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (7,'2026_11_29_000001_add_composite_indexes_to_crm_tables',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (8,'2026_12_01_000001_add_filter_indexes',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (9,'2026_12_05_000001_add_clients_name_and_appointments_client_indexes',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (10,'2026_12_09_000001_add_timestamp_column_to_audit_logs',1);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

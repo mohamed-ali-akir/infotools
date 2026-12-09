@@ -44,7 +44,7 @@ Application web **Laravel** du projet InfoTools (BTS SIO, AP 2e année), mission
 | Page des produits / récapitulatif des achats d'un client | `/produits`, `/clients/{id}/achats` | `PortalTest` |
 | Le responsable a accès à tout, chaque commercial à ses données | Policies + rôle déduit du groupe AD | `IdorTest`, `ManagerAccessTest` |
 | Tests ≥ 60 % sur l'API | **100 %** (vérifié par l'intégration continue) | `docs/rapport/couverture.log` |
-| Campagne de sécurité (IDOR, 422, throttling, journalisation) | 138 tests + attaques HTTP rejouées | [rapport d'exécution](rapport-execution.md) |
+| Campagne de sécurité (IDOR, 422, throttling, journalisation) | 139 tests + attaques HTTP rejouées | [rapport d'exécution](rapport-execution.md) |
 | Logs d'audit BDD + requêtes d'analyse | table `audit_logs` (dont accès refusés), trait `Auditable`, 3 requêtes (`audit:analyse`) | `AuditLogTest`, `AuditQueriesTest` |
 
 **Hors périmètre :**
@@ -165,7 +165,7 @@ resources/views/            Blade (gabarit, pages, formulaires, erreurs, paginat
 routes/                     web.php, api.php, console.php (audit:export, audit:analyse)
 database/                   migrations, factories, seeders, sql/ (schéma, jeu d'essai, vues pour le C#)
 public/js/confirm.js        confirmation des suppressions (compatible CSP)
-tests/                      Unit, Feature (138 tests)
+tests/                      Unit, Feature (139 tests)
 scripts/                    campagne de tests, preuves HTTP, AD de test (Samba)
 .github/workflows/          intégration continue
 docs/                       documentation, rapports, captures
@@ -272,6 +272,8 @@ sequenceDiagram
 - **Le compte local est resynchronisé à chaque connexion** (nom, email, rôle) : retirer quelqu'un du groupe AD lui retire l'accès dès sa prochaine connexion.
 - **Groupes imbriqués pris en compte :** une recherche récursive (`LDAP_MATCHING_RULE_IN_CHAIN`, OID 1.2.840.113556.1.4.1941) reconnaît un membre d'« Equipe Lyon » si ce groupe est membre de « Commerciaux ». Si l'annuaire ne gère pas cette règle, le code revient à `memberOf` (groupes directs).
 - **Chiffrement obligatoire :** un AD refuse la connexion en clair (« Transport encryption required »). Il faut `ldaps://`, ou `ldap://` avec `LDAP_TLS=true`, plus `LDAP_CA_CERT` si l'autorité est interne.
+
+**Brancher le CRM sur l'AD de l'équipe SISR** (informations à demander, réglages, vérifications, dépannage) : [CONNEXION-AD.md](CONNEXION-AD.md).
 
 **Vérifier depuis le serveur web** (paquet `ldap-utils`) :
 
@@ -402,7 +404,8 @@ Liste complète : `php artisan route:list --except-vendor`.
 - `action` : `INSERT`, `UPDATE`, `DELETE`, `LOGIN`, `LOGIN_FAILED`, `LOGOUT` ou `ACCESS_DENIED` ;
 - `changed` : valeurs en JSON ;
 - `ip` ;
-- `created_at`.
+- `created_at` : date et heure de l'action ;
+- `timestamp` : même valeur que `created_at`, sous le nom exigé par le cahier des charges. Colonne **calculée par la base** (colonne générée) : on ne l'écrit jamais, elle ne peut pas diverger de `created_at`.
 
 **Contenu de `changed` :**
 - INSERT : `{"after": …}` ;
@@ -430,7 +433,7 @@ Les requêtes elles-mêmes sont dans `docs/requetes-audit.sql` (SQLite) et `docs
 
 | Commande | Rôle |
 |---|---|
-| `php artisan test` | 132 tests (+ 1 propre à MySQL et 5 sur AD réel, ignorés sans eux) |
+| `php artisan test` | 133 tests (+ 1 propre à MySQL et 5 sur AD réel, ignorés sans eux) |
 | `php artisan test --filter=IdorTest` | un seul fichier |
 | `composer test:coverage` | couverture (pcov ou Xdebug), échoue sous 60 %, rapport HTML dans `docs/rapport/couverture/` |
 | `./scripts/run-security-campaign.sh` | campagne complète, logs dans `docs/rapport/` |

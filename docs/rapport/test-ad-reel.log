@@ -1,32 +1,33 @@
 Test d'intégration contre un Active Directory réel (Samba 4.19 AD DC, domaine corp.local)
 Comptes : alice.martin (Commerciaux), claire.leroy (Responsables), dev.durand (Developpeurs),
           bruno.petit (Equipe Lyon, elle-même membre de Commerciaux : groupe imbriqué)
-Date : 2026-11-18T15:52:47+00:00
+Date : 2026-12-09T12:35:16+00:00
+Code testé : commit 2d967d2 (PHP 8.3.6, PHPUnit 12, environnement de pré-validation)
 
 === 1) LDAPS (ldaps://vm.corp.local:636, LDAP_CA_CERT = autorité du DC) ===
 
    PASS  Tests\Feature\LdapIntegrationTest
-  ✓ commercial is authenticated with directory data                      0.14s  
+  ✓ commercial is authenticated with directory data                      0.16s  
   ✓ manager gets manager role                                            0.03s  
-  ✓ wrong password and other groups are refused                          0.05s  
+  ✓ wrong password and other groups are refused                          0.06s  
   ✓ member of a nested group is a commercial                             0.03s  
-  ✓ full api login against the real directory                            0.05s  
+  ✓ full api login against the real directory                            0.07s  
 
   Tests:    5 passed (13 assertions)
-  Duration: 0.38s
+  Duration: 0.45s
 
 
 === 2) STARTTLS (ldap://vm.corp.local:389 + LDAP_TLS=true) ===
 
    PASS  Tests\Feature\LdapIntegrationTest
-  ✓ commercial is authenticated with directory data                      0.20s  
+  ✓ commercial is authenticated with directory data                      0.17s  
   ✓ manager gets manager role                                            0.03s  
-  ✓ wrong password and other groups are refused                          0.05s  
+  ✓ wrong password and other groups are refused                          0.07s  
   ✓ member of a nested group is a commercial                             0.03s  
-  ✓ full api login against the real directory                            0.05s  
+  ✓ full api login against the real directory                            0.06s  
 
   Tests:    5 passed (13 assertions)
-  Duration: 0.45s
+  Duration: 0.47s
 
 
 === 3) ldap:// sans chiffrement ===
@@ -39,6 +40,6 @@ dev.durand (groupe Developpeurs)              : refusé
 
 Lignes d'audit correspondantes :
 LOGIN_FAILED user=-  {"username":"alice.martin"}
-LOGIN        user=2
-LOGOUT       user=2
+LOGIN        user=1
+LOGOUT       user=1
 LOGIN_FAILED user=-  {"username":"dev.durand"}

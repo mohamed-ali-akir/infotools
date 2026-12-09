@@ -16,7 +16,7 @@ Ce document **ne remplace pas** la maîtrise du code. Pour chaque réponse, ouvr
 >
 > Côté sécurité, chaque commercial n'accède qu'à ses données, ce que garantissent des Policies. Les entrées sont validées, les connexions sont limitées contre la force brute, et chaque modification est tracée dans un journal d'audit.
 >
-> Le tout est couvert par 138 tests automatisés, avec 100 % de couverture sur l'API, vérifiés à chaque push par l'intégration continue. »
+> Le tout est couvert par 139 tests automatisés, avec 100 % de couverture sur l'API, vérifiés à chaque push par l'intégration continue. »
 
 ---
 
@@ -35,7 +35,7 @@ Prépare avant le jury : `php artisan migrate:fresh --seed`, le site ouvert, un 
 | 7 | **Changer l'id dans l'URL** `/clients/8/achats` | « IDOR : la Policy renvoie 403 » | 30 s |
 | 8 | Déconnexion puis `claire.leroy` | « le responsable voit toute l'équipe, colonne Commercial » | 30 s |
 | 9 | Terminal : `php artisan audit:analyse` | « 3 requêtes d'analyse : la 3e montre la tentative d'IDOR que je viens de faire » | 30 s |
-| 10 | Terminal : `php artisan test` | « 132 tests au vert en quelques secondes (les 6 autres sont propres à MySQL ou à un AD réel) » | 30 s |
+| 10 | Terminal : `php artisan test` | « 133 tests au vert en quelques secondes (les 6 autres sont propres à MySQL ou à un AD réel) » | 30 s |
 | 11 | GitHub : onglet **Actions** | « intégration continue sur PHP 8.4, SQLite et MySQL, couverture 100 % » | 30 s |
 | 12 | `docs/rapport/preuves-http.log` (403, 422, 429) | « campagne de sécurité rejouée contre l'API » | 30 s |
 

@@ -16,6 +16,12 @@ Configuration : balise `<source>` de `phpunit.xml`. Commande : `composer test:co
 
 Toutes les méthodes publiques de ces classes sont exécutées par au moins un test (voir `tests/`).
 
+## Tests Feature et tests unitaires
+
+Le cahier des charges parle de « tests unitaires » sur un périmètre qui comprend les **contrôleurs API**, les FormRequests et les Policies. Un contrôleur, une FormRequest ou le middleware ne s'exécutent qu'à travers une requête HTTP (routage, authentification par jeton, validation) : ils sont donc testés par des tests **Feature** (`tests/Feature`), qui envoient une vraie requête à l'application et vérifient la réponse et la base. Ce sont aussi les tests « Feature/HTTP » exigés pour la campagne de sécurité.
+
+La logique qui se teste sans requête l'est par des tests **unitaires isolés** (`tests/Unit`, sans base ni HTTP) : Policies (`PoliciesTest`), déduction du rôle à partir des groupes AD (`LdapRoleTest`), chiffrement obligatoire de la connexion à l'AD (`LdapTlsTest`).
+
 ## Classes exclues (justification)
 
 | Élément | Raison |

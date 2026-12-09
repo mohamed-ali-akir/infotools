@@ -9,13 +9,14 @@ use App\Models\Purchase;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use LogicException;
 use Tests\TestCase;
 
 /**
  * Journalisation : chaque INSERT/UPDATE/DELETE sur une table critique produit une ligne
- * user_id / table_name / row_id / action / changed (avant → après) / created_at.
+ * user_id / table_name / row_id / action / changed (avant → après) / timestamp (copie de created_at).
  */
 class AuditLogTest extends TestCase
 {
@@ -42,6 +43,20 @@ class AuditLogTest extends TestCase
         $this->assertSame(['username' => 'alice.martin'], $failed->changed);
         $this->assertDatabaseHas('audit_logs', ['action' => 'LOGIN', 'user_id' => User::firstWhere('username', 'alice.martin')->id]);
         $this->assertStringNotContainsString('secret-tres-long', AuditLog::all()->toJson());
+    }
+
+    public function test_audit_logs_have_the_timestamp_field_required_by_the_specification(): void
+    {
+        // Champs minimum du cahier des charges : user_id, table_name, row_id, action, changed, timestamp
+        $this->putJson("/api/v1/clients/{$this->client->id}", ['name' => 'Nouveau nom'])->assertOk();
+
+        $row = (array) DB::table('audit_logs')->where('action', 'UPDATE')->sole();
+        foreach (['user_id', 'table_name', 'row_id', 'action', 'changed', 'timestamp'] as $field) {
+            $this->assertNotNull($row[$field], "champ {$field}");
+        }
+        // timestamp est calculé par la base : toujours égal à created_at, sans être écrit par l'application
+        $this->assertEquals(strtotime($row['created_at']), strtotime($row['timestamp']));
+        $this->assertTrue(AuditLog::where('action', 'UPDATE')->sole()->timestamp->equalTo($row['created_at']));
     }
 
     public function test_insert_is_logged_with_new_values(): void
