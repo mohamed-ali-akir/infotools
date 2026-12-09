@@ -1,46 +1,46 @@
-CAMPAGNE DE TESTS DE SÉCURITÉ – échanges HTTP réels avec l'API (http://127.0.0.1:8134/api/v1)
-Date : 2026-11-18T15:56:19+00:00
-Attaquant : alice.martin (commerciale). Cible : données de bob.durand (client 7, RDV 10).
+CAMPAGNE DE TESTS DE SÉCURITÉ – échanges HTTP réels avec l'API (http://127.0.0.1:8000/api/v1)
+Date : 2026-12-09T12:31:37+00:00
+Attaquant : alice.martin (commerciale). Cible : données de bob.durand (client 8, RDV 13).
 
 === 1. CONTRÔLE D'ACCÈS / IDOR : attendu 403, données inchangées ===
-> GET /clients/7 
+> GET /clients/8 
 < HTTP/1.1 403 Forbidden
 < X-RateLimit-Limit: 60
 < X-RateLimit-Remaining: 59
 < {"message":"Action non autorisée."}
 
-> PUT /clients/7   {"name":"Piraté"}
+> PUT /clients/8   {"name":"Piraté"}
 < HTTP/1.1 403 Forbidden
 < X-RateLimit-Limit: 60
 < X-RateLimit-Remaining: 58
 < {"message":"Action non autorisée."}
 
-> DELETE /clients/7 
+> DELETE /clients/8 
 < HTTP/1.1 403 Forbidden
 < X-RateLimit-Limit: 60
 < X-RateLimit-Remaining: 57
 < {"message":"Action non autorisée."}
 
-> GET /clients/7/purchases 
+> GET /clients/8/purchases 
 < HTTP/1.1 403 Forbidden
 < X-RateLimit-Limit: 60
 < X-RateLimit-Remaining: 56
 < {"message":"Action non autorisée."}
 
-> PUT /appointments/10   {"subject":"Piraté"}
+> PUT /appointments/13   {"subject":"Piraté"}
 < HTTP/1.1 403 Forbidden
 < X-RateLimit-Limit: 60
 < X-RateLimit-Remaining: 55
 < {"message":"Action non autorisée."}
 
 Création d'un RDV sur le client de Bob (attendu 422 : client refusé) :
-> POST /appointments   {"client_id":7,"starts_at":"2030-01-01 10:00:00","subject":"Intrusion"}
+> POST /appointments   {"client_id":8,"starts_at":"2030-01-01 10:00:00","subject":"Intrusion"}
 < HTTP/1.1 422 Unprocessable Content
 < X-RateLimit-Limit: 60
 < X-RateLimit-Remaining: 54
 < {"message":"Le client sélectionné est invalide.","errors":{"client_id":["Le client sélectionné est invalide."]}}
 
-Vérification en base : nom du client de Bob = Julie Bertin-Labbe
+Vérification en base : nom du client de Bob = Juliette Alexandre-Lombard
 
 === 2. VALIDATION SERVEUR : attendu 422 avec messages ===
 > POST /clients   {"name":"<script>alert(1)</script>","email":"pas-un-email","status":"vip"}
@@ -49,13 +49,13 @@ Vérification en base : nom du client de Bob = Julie Bertin-Labbe
 < X-RateLimit-Remaining: 53
 < {"message":"Le champ nom contient des caractères interdits (< ou >). (et 2 autres erreurs)","errors":{"name":["Le champ nom contient des caractères interdits (< ou >)."],"email":["Le champ email doit être une adresse email valide."],"status":["La valeur du champ statut est invalide."]}}
 
-> PUT /clients/1   {"phone":"abc; DROP TABLE clients"}
+> PUT /clients/5   {"phone":"abc; DROP TABLE clients"}
 < HTTP/1.1 422 Unprocessable Content
 < X-RateLimit-Limit: 60
 < X-RateLimit-Remaining: 52
 < {"message":"Le format du champ téléphone est invalide.","errors":{"phone":["Le format du champ téléphone est invalide."]}}
 
-> POST /appointments   {"client_id":1,"starts_at":"2020-01-01 10:00:00","subject":"Dans le passé"}
+> POST /appointments   {"client_id":5,"starts_at":"2020-01-01 10:00:00","subject":"Dans le passé"}
 < HTTP/1.1 422 Unprocessable Content
 < X-RateLimit-Limit: 60
 < X-RateLimit-Remaining: 51
@@ -120,35 +120,35 @@ Essai 6
 < X-RateLimit-Limit: 5
 < X-RateLimit-Remaining: 0
 < Retry-After: 60
-< X-RateLimit-Reset: 1795017440
+< X-RateLimit-Reset: 1796819558
 < {"message":"Trop de requêtes : réessayez dans une minute."}
 
 === 5. JOURNALISATION : dernières lignes d'audit (dont les échecs de connexion ci-dessus) ===
-2026-11-18 16:56:19 | user=2 | ACCESS_DENIED | clients#7 | {"ability":"delete"}
-2026-11-18 16:56:19 | user=2 | ACCESS_DENIED | clients#7 | {"ability":"view"}
-2026-11-18 16:56:19 | user=2 | ACCESS_DENIED | appointments#10 | {"ability":"update"}
-2026-11-18 16:56:20 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
-2026-11-18 16:56:20 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
-2026-11-18 16:56:20 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
-2026-11-18 16:56:20 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
-2026-11-18 16:56:20 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-12-09 13:31:38 | user=2 | ACCESS_DENIED | clients#8 | {"ability":"delete"}
+2026-12-09 13:31:38 | user=2 | ACCESS_DENIED | clients#8 | {"ability":"view"}
+2026-12-09 13:31:38 | user=2 | ACCESS_DENIED | appointments#13 | {"ability":"update"}
+2026-12-09 13:31:38 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-12-09 13:31:38 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-12-09 13:31:38 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-12-09 13:31:38 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
+2026-12-09 13:31:38 | user=- | LOGIN_FAILED | -#- | {"username":"bob.durand"}
 
-Aucune ligne UPDATE/DELETE sur le client 7 n'a été écrite par les tentatives refusées :
+Aucune ligne UPDATE/DELETE sur le client 8 n'a été écrite par les tentatives refusées :
 0 ligne(s)
 
 Tentatives refusées d'alice.martin enregistrées (ACCESS_DENIED) :
-2026-11-18 16:56:19 | clients#7 | {"ability":"view"}
-2026-11-18 16:56:19 | clients#7 | {"ability":"update"}
-2026-11-18 16:56:19 | clients#7 | {"ability":"delete"}
-2026-11-18 16:56:19 | clients#7 | {"ability":"view"}
-2026-11-18 16:56:19 | appointments#10 | {"ability":"update"}
+2026-12-09 13:31:38 | clients#8 | {"ability":"view"}
+2026-12-09 13:31:38 | clients#8 | {"ability":"update"}
+2026-12-09 13:31:38 | clients#8 | {"ability":"delete"}
+2026-12-09 13:31:38 | clients#8 | {"ability":"view"}
+2026-12-09 13:31:38 | appointments#13 | {"ability":"update"}
 
 === 6. REQUÊTES D'ANALYSE DU JOURNAL ===
 1) RDV modifiés plus de 2 fois dans la même semaine
 +----------------+---------+------------------+
 | appointment_id | semaine | nb_modifications |
 +----------------+---------+------------------+
-| 4              | 2026-46 | 3                |
+| 6              | 2026-49 | 3                |
 +----------------+---------+------------------+
 2) Suppressions par utilisateur
 +---------+-------------+-----------------+
@@ -160,6 +160,6 @@ Tentatives refusées d'alice.martin enregistrées (ACCESS_DENIED) :
 +---------+--------------+----------+---------------------+
 | user_id | utilisateur  | nb_refus | derniere_tentative  |
 +---------+--------------+----------+---------------------+
-| 2       | Alice Martin | 5        | 2026-11-18 16:56:19 |
-| 3       | Bob Durand   | 2        | 2026-11-18 16:56:16 |
+| 2       | Alice Martin | 5        | 2026-12-09 13:31:38 |
+| 3       | Bob Durand   | 2        | 2026-12-09 13:31:36 |
 +---------+--------------+----------+---------------------+

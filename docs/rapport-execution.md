@@ -6,12 +6,12 @@ Ce rapport rassemble les résultats de la campagne définie dans le [plan de tes
 
 | Exigence du cahier des charges | Résultat | Preuve |
 |---|---|---|
-| Tests unitaires ≥ 60 % sur le périmètre API | ✅ **100 %** (contrôleurs API, ressources, middleware, FormRequests, Policies, services) | [`rapport/couverture.log`](rapport/couverture.log), `rapport/couverture/index.html`, intégration continue |
+| Tests unitaires ≥ 60 % sur le périmètre API | ✅ **100 %** (contrôleurs API, ressources, middleware, FormRequests, Policies, services) | [`rapport/ci-sqlite-pest.log`](rapport/ci-sqlite-pest.log), [`rapport/couverture.log`](rapport/couverture.log), `rapport/couverture/index.html`, [capture](rapport/capture-couverture.png) |
 | 1. Contrôle d'accès / IDOR | ✅ 403 sur toute ressource d'un autre commercial, données inchangées, **tentative journalisée** | [`rapport/preuves-http.log`](rapport/preuves-http.log) § 1 et 5, `IdorTest` |
 | 2. Validation serveur (422, injection, XSS) | ✅ 422 avec messages en français | `preuves-http.log` § 2, `ValidationTest` |
 | 3. Limitation de débit | ✅ 6e connexion en une minute → 429 + `Retry-After: 60` | `preuves-http.log` § 4, `ThrottlingTest` |
-| 4. Journalisation | ✅ INSERT/UPDATE/DELETE, connexions et accès refusés tracés | `preuves-http.log` § 5 et 6, `AuditLogTest` |
-| ≥ 3 tests automatisés (IDOR, validation, throttling) | ✅ 20 tests dédiés (10 IDOR, 8 validation, 2 throttling), **94 au total** | [`rapport/tous-les-tests.log`](rapport/tous-les-tests.log) |
+| 4. Journalisation | ✅ INSERT/UPDATE/DELETE, connexions et accès refusés tracés, avec les champs minimum `user_id`, `table_name`, `row_id`, `action`, `changed`, `timestamp` | `preuves-http.log` § 5 et 6, `AuditLogTest` |
+| ≥ 3 tests automatisés (IDOR, validation, throttling) | ✅ 24 tests dédiés (10 IDOR, 10 validation, 4 throttling), **139 au total** | [`rapport/tous-les-tests.log`](rapport/tous-les-tests.log) |
 | Authentification par l'Active Directory | ✅ prouvée sur un AD réel (LDAPS, STARTTLS, groupes imbriqués) | [`rapport/test-ad-reel.log`](rapport/test-ad-reel.log) |
 | Requêtes d'analyse de l'audit + export | ✅ 3 requêtes (dont détection d'IDOR), SQLite et MySQL | `preuves-http.log` § 6, `AuditQueriesTest` |
 
@@ -19,43 +19,48 @@ Ce rapport rassemble les résultats de la campagne définie dans le [plan de tes
 
 ## 2. Environnements d'exécution
 
-| Exécution | Environnement | Résultat |
-|---|---|---|
-| Intégration continue GitHub Actions (référence) | PHP 8.4, **Pest**, SQLite + pcov | 88 tests ✅, **couverture 100,0 %** |
-| Intégration continue GitHub Actions | PHP 8.4, Pest, **MySQL 8.0** | 89 tests ✅ (dont les vues SQL partagées) |
-| Pré-validation locale | PHP 8.3, PHPUnit 12, SQLite et MariaDB 10.11, pcov | 88 ✅ (SQLite) / 89 ✅ (MariaDB), couverture 100 % |
-| Test d'intégration AD | Samba 4.19 AD DC (`corp.local`), LDAPS 636 et STARTTLS 389 | 5 tests ✅ dans chaque mode |
-| Échanges HTTP réels | `php artisan serve` (`APP_DEBUG=false`) + `curl`, jeu d'essai | toutes les réponses conformes |
+Campagne du **09/12/2026**, sur le commit `2d967d2`.
 
-> Les chiffres de cette section sont ceux de la campagne du 18/11/2026 (preuves dans `rapport/`). Depuis, la suite a grandi : voir le [README](../README.md#tests) pour le nombre actuel, mesuré par l'intégration continue.
+| Exécution | Environnement | Résultat | Preuve |
+|---|---|---|---|
+| Intégration continue GitHub Actions (**référence**), run `48302164017` | PHP 8.4.28, **Pest 5.3.7**, SQLite + pcov | 133 ✅, 6 ignorés, 0 échec, **couverture 100,0 %** | [`ci-sqlite-pest.log`](rapport/ci-sqlite-pest.log) |
+| Intégration continue GitHub Actions, même run | PHP 8.4.28, Pest 5.3.7, **MySQL 8.0.46** | 134 ✅, 5 ignorés, 0 échec (dont les vues SQL partagées) | [`ci-mysql-pest.log`](rapport/ci-mysql-pest.log) |
+| Intégration continue, job `mysql-dump`, même run | MySQL 8.0.46 | scripts SQL régénérés et réimportés dans une base vide ✅ | onglet Actions de GitHub |
+| Pré-validation locale (`run-security-campaign.sh`) | PHP 8.3.6, PHPUnit 12.5, pcov ; SQLite et MariaDB 10.11 | 133 ✅ (SQLite) / 134 ✅ (MariaDB), 0 échec, couverture 100 % | [`tous-les-tests.log`](rapport/tous-les-tests.log), [`couverture.log`](rapport/couverture.log), [`campagne-securite.log`](rapport/campagne-securite.log), [`environnement.txt`](rapport/environnement.txt) |
+| Test d'intégration AD | Samba AD DC (`corp.local`), LDAPS 636 et STARTTLS 389 | 5 tests ✅ dans chaque mode | [`test-ad-reel.log`](rapport/test-ad-reel.log) |
+| Échanges HTTP réels | `php artisan serve` (`APP_DEBUG=false`) + `curl`, jeu d'essai | toutes les réponses conformes | [`preuves-http.log`](rapport/preuves-http.log) |
 
-**Répartition des 94 tests :**
-- 88 s'exécutent partout ;
+**Répartition des 139 tests :**
+- 133 s'exécutent partout ;
 - 1 est propre à MySQL (`SharedSchemaTest`) ;
 - 5 demandent un AD réel (`LdapIntegrationTest`, activé par les variables `LDAP_TEST_*`).
 
-Les tests qui ne peuvent pas tourner dans un environnement y sont **ignorés**, et non comptés comme réussis.
+Les tests qui ne peuvent pas tourner dans un environnement y sont **ignorés**, et non comptés comme réussis. La campagne de sécurité (`campagne-securite.log`) regroupe 77 de ces tests : IDOR, accès du responsable, validation, limitation de débit, journalisation, requêtes d'analyse, erreurs de l'API, en-têtes de sécurité, garde-fous de l'annuaire, protection du portail et entrées en tableau.
 
 ## 3. Résultats par classe de tests
 
 | Contrôle | Classe de tests | Tests | Échecs |
 |---|---|---:|---:|
 | IDOR / contrôle d'accès | `IdorTest` | 10 | 0 |
-| Accès du responsable | `ManagerAccessTest` | 5 | 0 |
-| Validation (422, injections, XSS) | `ValidationTest` | 8 | 0 |
-| Limitation de débit (429) | `ThrottlingTest` | 2 | 0 |
-| Journalisation (dont ACCESS_DENIED) | `AuditLogTest` | 9 | 0 |
-| Requêtes d'analyse, export CSV, `audit:analyse` | `AuditQueriesTest` | 4 | 0 |
-| En-têtes de sécurité HTTP (CSP, HSTS…) | `SecurityHeadersTest` | 2 | 0 |
+| Accès du responsable | `ManagerAccessTest` | 8 | 0 |
+| Validation (422, injections, XSS) | `ValidationTest` | 10 | 0 |
+| Limitation de débit (429) | `ThrottlingTest` | 4 | 0 |
+| Journalisation (dont ACCESS_DENIED et les 6 champs minimum) | `AuditLogTest` | 11 | 0 |
+| Requêtes d'analyse, export CSV, `audit:analyse` | `AuditQueriesTest` | 7 | 0 |
+| En-têtes de sécurité HTTP (CSP, HSTS…) | `SecurityHeadersTest` | 3 | 0 |
 | Erreurs de l'API en français | `ApiErrorsTest` | 3 | 0 |
 | Format des réponses de l'API | `ApiResourcesTest` | 3 | 0 |
-| Authentification (annuaire simulé, groupes, expiration des jetons) | `AuthTest`, `CommercialAuthServiceTest`, `LdapRoleTest` | 14 | 0 |
+| Champs envoyés en tableau (pas d'erreur 500) | `ArrayInputTest` | 5 | 0 |
+| Authentification (annuaire simulé, groupes, expiration des jetons) | `AuthTest`, `CommercialAuthServiceTest`, `LdapRoleTest` | 16 | 0 |
+| Chiffrement obligatoire vers l'AD, annuaire simulé interdit hors poste local | `LdapTlsTest` | 6 | 0 |
 | Authentification sur AD réel (dont groupes imbriqués) | `LdapIntegrationTest` | 5 | 0 |
 | Vues SQL partagées avec l'application C# | `SharedSchemaTest` | 1 | 0 |
-| CRUD API, recherche, historique | `ClientAppointmentCrudTest`, `ProductApiTest`, `SearchAndHistoryTest` | 12 | 0 |
-| Portail web | `PortalTest`, `PortalCrudTest` | 14 | 0 |
+| CRUD API, recherche, historique | `ClientAppointmentCrudTest`, `ProductApiTest`, `SearchAndHistoryTest` | 16 | 0 |
+| Portail web (dont CSRF 419) | `PortalTest`, `PortalCrudTest`, `PortalProtectionTest` | 20 | 0 |
 | Policies (unitaires) | `PoliciesTest` | 2 | 0 |
-| **Total** | | **94** | **0** |
+| Démo hébergée (`DEMO_MODE`) | `DemoSeederTest` | 8 | 0 |
+| Retour arrière des migrations | `MigrationRollbackTest` | 1 | 0 |
+| **Total** | | **139** | **0** |
 
 ## 4. Extraits des preuves HTTP
 
@@ -64,7 +69,7 @@ Source : [`rapport/preuves-http.log`](rapport/preuves-http.log), produit par `./
 **IDOR**, lecture du client d'un autre commercial :
 
 ```
-> GET /clients/7
+> GET /clients/8
 < HTTP/1.1 403 Forbidden
 < {"message":"Action non autorisée."}
 ```
@@ -73,10 +78,10 @@ La modification, la suppression, la lecture des achats et la modification d'un R
 
 ```
 Tentatives refusées d'alice.martin enregistrées (ACCESS_DENIED) :
-… | clients#7 | {"ability":"view"}
-… | clients#7 | {"ability":"update"}
-… | clients#7 | {"ability":"delete"}
-… | appointments#10 | {"ability":"update"}
+… | clients#8 | {"ability":"view"}
+… | clients#8 | {"ability":"update"}
+… | clients#8 | {"ability":"delete"}
+… | appointments#13 | {"ability":"update"}
 ```
 
 **Validation** (XSS, email invalide, statut inconnu) :

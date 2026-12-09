@@ -157,7 +157,7 @@ Les noms de classes, de méthodes, de variables et de tests sont en anglais, com
 | [Schéma commun](docs/SCHEMA-COMMUN.md) | groupe (missions 1 à 4) | une base partagée, vues pour l'application C#, décisions à prendre |
 | [Dossier de projet](docs/dossier-projet/) | groupe | modèles : Gantt, compte rendu de réunion, devis de la mission 2 |
 
-Les versions PDF de ces documents ne sont plus dans le dépôt : elles sont générées à chaque [release](https://github.com/mohamed-ali-akir/infotools/releases/latest) (workflow `release.yml`) et jointes à celle-ci. Pour les régénérer soi-même : `node scripts/docs-pdf.js` (marked, mermaid et playwright, voir l'en-tête du script). Le rapport et les journaux de `docs/rapport/` datent de la campagne de tests du 18/11/2026.
+Les versions PDF de ces documents ne sont plus dans le dépôt : elles sont générées à chaque [release](https://github.com/mohamed-ali-akir/infotools/releases/latest) (workflow `release.yml`) et jointes à celle-ci. Pour les régénérer soi-même : `node scripts/docs-pdf.js` (marked, mermaid et playwright, voir l'en-tête du script). Le rapport et les journaux de `docs/rapport/` datent de la campagne de tests du 09/12/2026.
 
 ### PDF de la dernière release
 
