@@ -10,6 +10,7 @@ Le workflow `release.yml` publie la section `## [x.y.z]` correspondant au tag `v
 - Colonne `timestamp` dans `audit_logs`, au nom exact du cahier des charges : colonne générée par la base, égale à `created_at` (migration `2026_12_09_000001`), et son test.
 - Guide `docs/CONNEXION-AD.md` : se connecter à l'AD de l'équipe SISR (informations à demander, `.env`, vérifications, dépannage).
 - Section « Conformité au cahier des charges » dans le README.
+- Audit de performance `docs/AUDIT-PERFORMANCE.md` : mesures et causes de lenteur, réglages conseillés.
 
 ### Modifié
 - Rapport d'exécution et journaux de `docs/rapport/` mis à jour (même nombre de tests que le README).

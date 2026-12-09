@@ -148,6 +148,7 @@ Les noms de classes, de méthodes, de variables et de tests sont en anglais, com
 | Document | Pour qui | Contenu |
 |---|---|---|
 | [Documentation utilisateur](docs/DOC-UTILISATEUR.md) | commerciaux, responsable | chaque action, écran par écran, avec captures |
+| [Audit de performance](docs/AUDIT-PERFORMANCE.md) | moi, jury | mesures, causes de lenteur (OPcache, SQLite, AD injoignable), réglages conseillés |
 | [Connexion à l'AD du groupe](docs/CONNEXION-AD.md) | moi, équipe SISR | informations à demander au SISR, `.env`, vérifications, dépannage |
 | [Documentation technique](docs/DOC-TECHNIQUE.md) | développeurs, administrateurs | architecture, installation, `.env`, base, AD, API, sécurité, mise en production, dépannage |
 | [Guide Laravel pour débutants](docs/GUIDE-LARAVEL.md) | camarades qui découvrent Laravel | trajet d'une requête dans le code, lexique, exercice |
