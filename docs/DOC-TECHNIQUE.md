@@ -29,6 +29,7 @@ Ce document contient tout ce qu'il faut pour **installer, comprendre, exploiter 
 15. [Mise en production](#15-mise-en-production)
 16. [Maintenance et dépannage](#16-maintenance-et-dépannage)
 17. [Limites connues et évolutions](#17-limites-connues-et-évolutions)
+18. [Charte graphique](#18-charte-graphique)
 
 ---
 
@@ -575,3 +576,46 @@ git pull && composer install --no-dev --optimize-autoloader && php artisan migra
 | Nom du groupe AD des responsables non confirmé | régler `LDAP_MANAGER_GROUP` |
 | Audit limité aux écritures de cette application | l'application C# écrit dans `audit_logs` au même format (exemple dans SCHEMA-COMMUN.md), ou triggers SQL |
 | Listes de RDV de l'API limitées à 100 (à venir et historique) | pagination si le volume augmente |
+
+## 18. Charte graphique
+
+Le portail web reprend **la même charte que le site vitrine** (dépôt InfotoolsSite) : orange terracotta et anthracite sur blanc chaud, sans aucun bleu ni violet. Tout le style est dans le bloc `<style>` de `resources/views/layouts/app.blade.php`, que toutes les pages utilisent (connexion et pages d'erreur 403, 404, 419, 429 comprises) : pas de Vite, pas de Tailwind, pas d'étape de build, aucune police ni feuille de style externe (la CSP n'a pas changé).
+
+La palette est déclarée **une seule fois** en variables CSS dans `:root` ; le reste du style n'utilise que `var(--...)`. Le thème sombre suit le réglage du système (`@media (prefers-color-scheme: dark)`) et ne redéfinit que les variables.
+
+| Variable | Clair | Sombre | Rôle |
+|---|---|---|---|
+| `--brand` | `#c2410c` | `#fb923c` | boutons, liens, pastille « IT » du logo, contour de focus |
+| `--brand-soft` | `#feeee2` | `#3b2417` | message flash, en-têtes de tableau, ligne survolée |
+| `--ink` | `#1f2421` | `#f5f2ed` | texte, fond du menu, bouton survolé |
+| `--paper` | `#faf8f5` | `#1c1917` | fond de page, texte du menu |
+| `--card` | `#ffffff` | `#262220` | fond des cartes et des champs |
+| `--line` | `#e7e2dc` | `#3a3431` | bordures des tableaux et des champs |
+| `--ok` | `#15803d` | `#4ade80` | succès (filet du message flash) |
+| `--err` | `#b91c1c` | `#f87171` | messages d'erreur |
+| `--on-brand` | `#ffffff` | `#1c1917` | texte posé sur `--brand` |
+| `--muted` | `#5f5953` | `#b5aca4` | texte secondaire (pagination) |
+
+`--on-brand` et `--muted` complètent la palette du site vitrine : en sombre, le blanc sur `#fb923c` n'atteint que 2,3:1, d'où un texte foncé sur les boutons ; l'ancien gris `#666` de la pagination est remplacé par `--muted`.
+
+**Accessibilité (WCAG AA, 4,5:1 minimum pour le texte)**, ratios calculés pour chaque couple dans les deux thèmes :
+
+| Texte / fond | Clair | Sombre |
+|---|---|---|
+| `--ink` / `--paper` (texte de page) | 14,9 | 15,7 |
+| `--ink` / `--card` (cartes, champs) | 15,8 | 14,1 |
+| `--ink` / `--brand-soft` (en-têtes, ligne survolée, message flash) | 13,9 | 13,0 |
+| `--paper` / `--ink` (menu, bouton survolé) | 14,9 | 15,7 |
+| `--brand` / `--paper` (liens) | 4,9 | 7,7 |
+| `--brand` / `--card` (liens dans les cartes) | 5,2 | 7,0 |
+| `--brand` / `--brand-soft` (lien dans une ligne survolée) | 4,6 | 6,4 |
+| `--on-brand` / `--brand` (boutons, pastille IT) | 5,2 | 7,7 |
+| `--err` / `--card` et `--paper` (erreurs) | 6,5 et 6,1 | 5,7 et 6,3 |
+| `--ok` / `--card` (succès) | 5,0 | 9,1 |
+| `--muted` / `--paper` (pagination) | 6,5 | 7,8 |
+
+Le vert `--ok` sur `--brand-soft` ne donne que 4,4:1 en clair. Le message flash est donc écrit en `--ink` sur `--brand-soft`, avec un filet vert à gauche.
+
+Repères visuels : le menu est anthracite (`--ink`) et le titre « CRM InfoTools » porte une pastille carrée « IT » en `--brand` (ajoutée en CSS par `::before`, le HTML ne change pas). Les boutons sont en pilule (`border-radius: 999px`) et passent en `--ink` au survol ; « Supprimer » dans les tableaux est un bouton secondaire, seulement bordé. Les champs ont une bordure `--line` arrondie à 8 px ; au focus, la bordure passe en `--brand` avec un halo de 3 px à 30 % d'opacité. `:focus-visible` dessine un contour `--brand` de 2 px pour la navigation au clavier. `<meta name="theme-color" content="#c2410c">` colore la barre du navigateur sur mobile. La police reste `system-ui`.
+
+Captures avant/après (thèmes clair et sombre, et téléphone 375 px) : [docs/rapport/charte-graphique/](rapport/charte-graphique/).

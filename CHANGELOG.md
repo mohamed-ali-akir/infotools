@@ -11,10 +11,12 @@ Le workflow `release.yml` publie la section `## [x.y.z]` correspondant au tag `v
 - Guide `docs/CONNEXION-AD.md` : se connecter à l'AD de l'équipe SISR (informations à demander, `.env`, vérifications, dépannage).
 - Section « Conformité au cahier des charges » dans le README.
 - Audit de performance `docs/AUDIT-PERFORMANCE.md` : mesures et causes de lenteur, réglages conseillés.
+- Thème sombre automatique du portail (réglage du système) et section « Charte graphique » dans `docs/DOC-TECHNIQUE.md`, avec captures avant/après dans `docs/rapport/charte-graphique/`.
 
 ### Modifié
 - Rapport d'exécution et journaux de `docs/rapport/` mis à jour (même nombre de tests que le README).
 - `MigrationRollbackTest` revient de 4 migrations en arrière (une migration de plus).
+- Portail web passé dans la charte du site vitrine (orange terracotta et anthracite sur blanc chaud, plus aucun bleu ni violet) : palette en variables CSS dans `layouts/app.blade.php`, contrastes WCAG AA vérifiés. HTML des pages, routes, comportement et CSP inchangés.
 
 ## [1.0.0] - 2026-12-05
 
